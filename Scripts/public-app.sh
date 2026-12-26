@@ -15,6 +15,7 @@ xcrun lipo -create build/arm64/iPadUSBModes build/x86_64/iPadUSBModes -output "$
 codesign --force --sign - "$app"
 codesign --verify --all-architectures --strict "$app"
 for arch in arm64 x86_64; do
-    codesign -d --arch "$arch" -vv "$app" 2>&1 | grep -qx 'Signature=adhoc'
+    # Drain all output so pipefail cannot treat a successful match as SIGPIPE.
+    codesign -d --arch "$arch" -vv "$app" 2>&1 | grep -Fx 'Signature=adhoc' >/dev/null
 done
 echo "$app"
