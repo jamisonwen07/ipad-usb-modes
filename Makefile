@@ -1,0 +1,72 @@
+APP := build/iPad USB 模式切換.app
+SOURCES := Sources/main.m Sources/USBWake.m Sources/ModePanel.m Sources/DisplayReminder.m Sources/OpenDisplayReceiver.m
+HEADERS := $(wildcard Sources/*.h)
+VENDOR := Vendor/OpenDisplay
+BRIDGE := $(VENDOR)/Mac/CGVirtualDisplayPrivate.h
+SWIFT := $(wildcard Sources/*.swift $(VENDOR)/Mac/*.swift $(VENDOR)/Shared/*.swift)
+APP_ICON := Resources/AppIcon.icns
+ARCH ?= $(shell uname -m)
+OBJ := build/$(ARCH)
+TARGET := $(ARCH)-apple-macosx14.0
+CFLAGS := -fobjc-arc -target $(TARGET) -Wall -Wextra -Werror
+SWIFTFLAGS := -swift-version 5 -target $(TARGET) -module-cache-path build/ModuleCache -parse-as-library -import-objc-header $(BRIDGE)
+OBJECTS := $(patsubst Sources/%.m,$(OBJ)/%.o,$(SOURCES))
+LICENSES := LICENSE LICENSE-MIT ThirdPartyNotices.txt
+BIN := $(OBJ)/iPadUSBModes
+
+.PHONY: all universal binary package test check-opendisplay
+all: binary
+	$(MAKE) package EXECUTABLE=$(BIN)
+
+binary: $(BIN)
+
+$(OBJ)/Sender.o: $(SWIFT) $(BRIDGE) Makefile
+	mkdir -p $(OBJ)
+	xcrun swiftc $(SWIFTFLAGS) -O -whole-module-optimization -module-name IPadSender -emit-module-path $(OBJ)/IPadSender.swiftmodule -emit-objc-header-path $(OBJ)/IPadSender-Swift.h -emit-object $(SWIFT) -o $@
+
+$(OBJ)/%.o: Sources/%.m $(HEADERS) $(OBJ)/Sender.o Makefile
+	xcrun clang $(CFLAGS) -I$(OBJ) -c $< -o $@
+
+$(BIN): $(OBJECTS) $(OBJ)/Sender.o
+	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -framework AppKit -framework IOKit $^ -o $@
+
+universal:
+	$(MAKE) binary ARCH=arm64
+	$(MAKE) binary ARCH=x86_64
+	xcrun lipo -create build/arm64/iPadUSBModes build/x86_64/iPadUSBModes -output build/iPadUSBModes-universal
+	$(MAKE) package EXECUTABLE=build/iPadUSBModes-universal
+
+package: Info.plist $(APP_ICON) $(LICENSES)
+	mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
+	cp Info.plist "$(APP)/Contents/Info.plist"
+	cp "$(APP_ICON)" $(LICENSES) "$(APP)/Contents/Resources/"
+	cp "$(EXECUTABLE)" "$(APP)/Contents/MacOS/iPad USB Modes"
+	codesign --force --sign - "$(APP)"
+
+$(OBJ)/usb-wake-tests: Tests/USBWakeTests.m Sources/USBWake.m Sources/USBWake.h Makefile
+	mkdir -p $(OBJ)
+	xcrun clang $(CFLAGS) -framework Foundation -framework IOKit $< -o $@
+
+$(OBJ)/sender-tests: Tests/SenderTests.swift $(SWIFT) $(BRIDGE) Makefile
+	mkdir -p $(OBJ)
+	xcrun swiftc $(SWIFTFLAGS) -D DEBUG -whole-module-optimization $(SWIFT) $< -o $@
+
+test: $(OBJ)/usb-wake-tests $(OBJ)/sender-tests
+	$(OBJ)/usb-wake-tests
+	$(OBJ)/sender-tests
+
+check-opendisplay:
+	./Scripts/check-opendisplay.sh
+
+.PHONY: test-video
+test-video: $(OBJ)/sender-tests
+	$(OBJ)/sender-tests --video
+	python3 Tests/Loopback.py $(OBJ)/sender-tests
+
+.PHONY: test-ui
+$(OBJ)/panel-tests: Tests/PanelTests.m $(OBJ)/ModePanel.o $(OBJ)/Sender.o
+	xcrun clang $(CFLAGS) -I$(OBJ) -c $< -o $(OBJ)/PanelTests.o
+	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -framework AppKit $(OBJ)/PanelTests.o $(OBJ)/ModePanel.o $(OBJ)/Sender.o -o $@
+
+test-ui: $(OBJ)/panel-tests
+	$(OBJ)/panel-tests

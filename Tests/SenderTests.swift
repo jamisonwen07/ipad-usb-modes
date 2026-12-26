@@ -1,0 +1,191 @@
+import Foundation
+import VideoToolbox
+import Network
+
+@main
+struct SenderTests {
+    @MainActor static func main() async throws {
+        if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--loopback",
+           let port = NWEndpoint.Port(CommandLine.arguments[2]) {
+            try await loopback(port)
+            return
+        }
+        let records: [[String: Any]] = [
+            ["DeviceID": 1, "SerialNumber": "ab12", "ConnectionType": "Network"],
+            ["DeviceID": 2, "SerialNumber": "another", "ConnectionType": "USB"],
+            ["DeviceID": 3, "SerialNumber": "AB-12", "ConnectionType": "USB"]
+        ]
+        let usb = records.compactMap(Usbmux.device(fromProperties:))
+        precondition(usb.count == 2)
+        precondition(Usbmux.enrolledDevice("ab12", in: usb)?.deviceID == 3)
+        precondition(Usbmux.enrolledDevice("missing", in: usb) == nil)
+        precondition(Usbmux.enrolledDevice("", in: usb) == nil)
+        precondition(Usbmux.enrolledDevice("ab12", in: usb + usb) == nil)
+
+        let hello = Data(#"{"type":"hello","device":"iPad","pixelsWide":2048,"pixelsHigh":1536,"scale":2,"pv":3}"#.utf8)
+        let info = try JSONDecoder().decode(PhoneInfo.self, from: hello)
+        precondition(info.protocolVersion == WireProtocol.version)
+        let plan = DesktopPolicy.plan(facts: info.facts)
+        precondition(plan.desktop.pointsWide == 1024 && plan.desktop.pointsHigh == 768)
+        let sizes = try StreamQuality.allCases.map {
+            try VideoStreamConfiguration.make(source: info.facts.pixels, quality: $0).encodedSize.width
+        }
+        precondition(sizes == [2048, 1536, 1024])
+        let sender = MacSender(transport: .usb(udid: "test", port: 9000), name: "iPad", mode: .extend)
+        sender.stop()
+        do {
+            try await sender.start()
+            fatalError("A cancelled sender must never begin dialing")
+        } catch is CancellationError {}
+        var metrics = StreamMetrics()
+        metrics.connected(at: 30)
+        metrics.record(total: 120, mbps: 6, at: 31)
+        precondition(metrics.rates(at: 31) == nil)
+        metrics.record(total: 210, mbps: 10, at: 33)
+        precondition(metrics.rates(at: 34)?.fps == 45 && metrics.rates(at: 34)?.mbps == 10)
+        precondition(metrics.rates(at: 36) == nil && metrics.duration(at: 3691) == "01:01:01")
+        let main = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        let other = CGRect(x: 1920, y: 0, width: 2560, height: 1440)
+        let ipad = CGSize(width: 768, height: 1024)
+        let both = [main, other]
+        precondition(Placement.right.target(size: ipad, beside: main, screens: both) == nil)
+        precondition(Placement.left.target(size: ipad, beside: main, screens: both) == CGPoint(x: -768, y: 28))
+        precondition(Placement.right.target(size: ipad, beside: other, screens: both)?.x == 4480)
+        precondition(Placement.above.target(size: ipad, beside: main, screens: both)?.y == -1024)
+        precondition(Placement.below.target(size: ipad, beside: main, screens: both)?.y == 1080)
+        let mac = [MacScreen(id: 2, key: "B", name: "Monitor", bounds: other),
+                   MacScreen(id: 1, key: "A", name: "Monitor", bounds: main)]
+        precondition(MacScreen.source(key: "", in: mac, main: 1)?.id == 1)
+        precondition(MacScreen.source(key: "B", in: mac, main: 1)?.id == 2)
+        precondition(MacScreen.source(key: "C", in: mac, main: 1) == nil)
+        print("Placement, collision and mirror source checks passed.")
+        precondition(ShortcutKey.i.matches(code: ShortcutKey.i.code, modifiers: [.command, .option, .control]))
+        precondition(!ShortcutKey.none.matches(code: 0, modifiers: [.command, .option, .control]))
+        precondition(!ShortcutKey.i.matches(code: ShortcutKey.i.code, modifiers: [.command, .option]))
+        precondition(!ShortcutKey.d.matches(code: ShortcutKey.i.code, modifiers: [.command, .option, .control]))
+        precondition(!ShortcutKey.i.matches(code: ShortcutKey.i.code, modifiers: [.command, .option, .control, .shift]))
+        print("Shortcut isolation and modifier checks passed.")
+        var usbEvents = Attachment()
+        precondition(usbEvents.update(connected: true, action: .manual) == .manual && usbEvents.deferred)
+        usbEvents.manualSelection()
+        precondition(usbEvents.update(connected: true, action: .control) == nil && !usbEvents.deferred)
+        precondition(usbEvents.update(connected: false, action: .last) == nil)
+        precondition(usbEvents.update(connected: true, action: .control) == .control)
+        var recovery = RecoveryPlan()
+        func tick(_ time: Double, _ phase: DisplaySender.Phase, _ fallback: Bool = true) -> RecoveryAction {
+            recovery.step(phase: phase, now: time, limit: 1, interval: 5, fallback: fallback)
+        }
+        precondition(tick(0, .waiting) == .none && tick(35, .waiting) == .none)
+        precondition(tick(40, .waiting) == .retry && tick(41, .failed) == .control)
+        precondition(tick(42, .failed) == .stopped && tick(43, .paused) == .none)
+        precondition(tick(44, .failed) == .none && tick(49, .failed) == .retry)
+        precondition(tick(50, .failed, false) == .stopped)
+        precondition(tick(51, .streaming) == .none && recovery.attempts == 0)
+        precondition(tick(52, .failed) == .none && tick(60, .permission) == .none)
+        precondition(tick(65, .failed) == .none && tick(71, .paused) == .none)
+        print("USB attach, manual priority, retry and fallback checks passed.")
+        try lifecycle(info)
+        if CommandLine.arguments.contains("--video") {
+            try encodeSyntheticFrame(codec: VideoStreamConfiguration.h264Codec)
+            if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) {
+                try encodeSyntheticFrame(codec: VideoStreamConfiguration.hevcCodec)
+            }
+        }
+        print("USB selection, protocol, desktop, quality and cancellation checks passed.")
+    }
+
+    @MainActor static func lifecycle(_ info: PhoneInfo) throws {
+        let model = DisplaySender()
+        let first = MacSender(transport: .usb(udid: "test", port: 9000), name: "iPad", mode: .extend)
+        model.attach(first, offsetKey: "test.serial")
+        precondition(model.isWaiting)
+        first.onHello?(info)
+        precondition(model.phase == .preparing && !model.isStreaming && model.sizes.count == 4)
+        let config = try VideoStreamConfiguration.make(source: info.facts.pixels, quality: .best)
+        first.onStreamEvent?(.streaming(config))
+        precondition(model.isStreaming && model.statusDetail.contains("2048"))
+        first.onStreamEvent?(.reconnecting)
+        precondition(!model.isStreaming && model.metrics.reconnects == 1)
+        first.onStreamEvent?(.streaming(config))
+        first.onCaptureStoppedByUser?()
+        precondition(model.phase == .paused && model.configuration == nil && model.metrics.started == nil)
+        first.onStreamEvent?(.streaming(config))
+        model.stop()
+        precondition(model.phase == .paused)
+        var retries = 0
+        model.onRetry = { retries += 1 }
+        model.retry()
+        precondition(retries == 1 && model.phase == .idle)
+        let next = MacSender(transport: .usb(udid: "other", port: 9000), name: "iPad", mode: .extend)
+        model.attach(next, offsetKey: "test.other")
+        first.onPeerClosed?()
+        precondition(model.isWaiting)
+        next.onPeerSleeping?()
+        precondition(model.phase == .idle && model.sizes.isEmpty)
+        model.attach(MacSender(transport: .usb(udid: "third", port: 9000), name: "iPad", mode: .extend),
+                     offsetKey: "test.third")
+        model.selectMode(.mirror)
+        precondition(model.isMirroring && retries == 2 && model.phase == .idle)
+        model.reset()
+        precondition(!model.isMirroring && !model.canSelectMode)
+        print("Sender lifecycle, restart and stale callback checks passed.")
+    }
+
+    // Exercise real VideoToolbox with a blank frame. No screen access or USB needed.
+    static func encodeSyntheticFrame(codec: String) throws {
+        let size = PixelSize(width: 640, height: 480)
+        let config = VideoStreamConfiguration(codec: codec, encodedSize: size,
+                                              bitrate: 2_000_000, framesPerSecond: 30)
+        let queue = DispatchQueue(label: "test.encoder")
+        let encoder = try VideoEncoder(configuration: config, outputQueue: queue)
+        defer { encoder.invalidate() }
+        let pixel = blankFrame(size)
+        let done = DispatchSemaphore(value: 0)
+        let submitted = encoder.encode(pixel, pts: .zero, forceKeyframe: true) { result in
+            guard case .success(let frame) = result else { fatalError("Failed encoding \(codec)") }
+            precondition(frame.data.starts(with: [0, 0, 0, 1]))
+            print("\(codec) keyframe: \(frame.data.count) bytes")
+            done.signal()
+        }
+        precondition(submitted == .submitted && done.wait(timeout: .now() + 5) == .success)
+    }
+
+    static func blankFrame(_ size: PixelSize) -> CVPixelBuffer {
+        var pixel: CVPixelBuffer?
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary] as CFDictionary
+        let status = CVPixelBufferCreate(nil, size.width, size.height, kCVPixelFormatType_32BGRA,
+                                         attributes, &pixel)
+        guard status == kCVReturnSuccess, let pixel else { fatalError("No pixel buffer") }
+        CVPixelBufferLockBaseAddress(pixel, [])
+        memset(CVPixelBufferGetBaseAddress(pixel), 0, CVPixelBufferGetDataSize(pixel))
+        CVPixelBufferUnlockBaseAddress(pixel, [])
+        return pixel
+    }
+
+    @MainActor static func loopback(_ port: NWEndpoint.Port) async throws {
+        let model = DisplaySender()
+        let address = NWEndpoint.hostPort(host: "127.0.0.1", port: port)
+        let instance = MacSender(transport: .tcp(address), name: "iPad", mode: .extend)
+        model.attach(instance, offsetKey: "test.loopback")
+        defer { model.reset() }
+        instance.connectForTesting()
+        try await wait(model, for: .preparing)
+        let size = PixelSize(width: 640, height: 480)
+        let config = try VideoStreamConfiguration.make(source: size, quality: .best)
+        try instance.sendSyntheticFrameForTesting(blankFrame(size), configuration: config)
+        try await wait(model, for: .streaming)
+        precondition(model.configuration == config)
+        print("streaming")
+        fflush(stdout)
+        try await wait(model, for: .idle)
+        print("Receiver close released the session.")
+    }
+
+    @MainActor static func wait(_ model: DisplaySender, for phase: DisplaySender.Phase) async throws {
+        for _ in 0..<500 {
+            if model.phase == phase { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        fatalError("Timed out waiting for \(phase), got \(model.phase)")
+    }
+}

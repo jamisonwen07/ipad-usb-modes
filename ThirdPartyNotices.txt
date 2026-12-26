@@ -1,0 +1,16 @@
+iPad USB 模式切換
+Copyright (c) 2026 jamisonwen07
+
+本整合版使用 GNU General Public License 第 3 版（GPL-3.0）。完整條文見 LICENSE。
+原有的 iPad USB 模式切換程式碼保留 MIT 版權與授權聲明，見 LICENSE-MIT。
+本軟體不提供任何擔保。你可以依 GPL 第 3 版的條款修改及散布本軟體。
+
+內建的 OpenDisplay 傳送端
+Copyright (c) 2026 Philip Poloczek
+https://github.com/peetzweg/opendisplay/tree/v1.37.1
+GNU General Public License, version 3
+
+2026-12-26 修改了 MacSender.swift 和 Usbmux.swift，限定登錄的 USB iPad，
+加入串流狀態回報、取消處理與繁體中文提示，移除 Android、跨 Mac 操作與測試畫面。
+其餘來源和建置說明見隨附原始碼的 README.md 和 Vendor/OpenDisplay。
+本專案獨立維護，未受 OpenDisplay 作者背書。

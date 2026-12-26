@@ -1,0 +1,902 @@
+#import <AppKit/AppKit.h>
+#import "DisplayReminder.h"
+#import "ModePanel.h"
+#import "OpenDisplayReceiver.h"
+#import <ScreenCaptureKit/ScreenCaptureKit.h>
+#import "IPadSender-Swift.h"
+#import "USBWake.h"
+#import <dlfcn.h>
+#import <os/log.h>
+
+static NSString *const toolName = @"iPad USB 模式切換";
+static NSString *const deviceIDKey = @"USBDeviceIdentifier";
+static NSString *const wakeKey = @"VerifiedUSBWakeTarget";
+static NSString *const modeKey = @"USBConnectionMode";
+static NSString *const suppressDisplayPromptKey = @"SuppressOpenDisplayPrompt";
+static NSString *const autoReceiverDeviceKey = @"AutoOpenDisplayReceiverDevice";
+static NSString *const displayMode = @"display";
+static NSString *const controlMode = @"control";
+static CFStringRef const preferencesDomain = CFSTR("com.apple.universalcontrol");
+static CFStringRef const disableKey = CFSTR("Disable");
+
+static NSString *modeDescription(BOOL wantsDisplay) {
+    return wantsDisplay ? @"延伸螢幕" : @"通用控制";
+}
+
+static NSImage *modeIcon(BOOL wantsDisplay) {
+    NSString *symbol = wantsDisplay ? @"display" : @"cursorarrow";
+    NSImage *icon = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:modeDescription(wantsDisplay)];
+    icon.template = YES;
+    return icon;
+}
+
+typedef int (*DeviceCall)(const void *);
+
+static struct {
+    CFArrayRef (*list)(void);
+    CFStringRef (*identifier)(const void *);
+    DeviceCall interfaceType;
+    DeviceCall connect;
+    DeviceCall isPaired;
+    DeviceCall validatePairing;
+    DeviceCall startSession;
+    DeviceCall stopSession;
+    DeviceCall disconnect;
+    CFTypeRef (*copyValue)(const void *, CFStringRef, CFStringRef, unsigned long);
+} mobile;
+
+static BOOL loadMobileDevice(void) {
+    void *framework = dlopen("/System/Library/PrivateFrameworks/MobileDevice.framework/MobileDevice", RTLD_NOW);
+    if (!framework) return NO;
+    mobile.list = dlsym(framework, "AMDCreateDeviceList");
+    mobile.identifier = dlsym(framework, "AMDeviceCopyDeviceIdentifier");
+    mobile.interfaceType = dlsym(framework, "AMDeviceGetInterfaceType");
+    mobile.connect = dlsym(framework, "AMDeviceConnect");
+    mobile.isPaired = dlsym(framework, "AMDeviceIsPaired");
+    mobile.validatePairing = dlsym(framework, "AMDeviceValidatePairing");
+    mobile.startSession = dlsym(framework, "AMDeviceStartSession");
+    mobile.stopSession = dlsym(framework, "AMDeviceStopSession");
+    mobile.disconnect = dlsym(framework, "AMDeviceDisconnect");
+    mobile.copyValue = dlsym(framework, "AMDeviceCopyValue");
+    return mobile.list && mobile.identifier && mobile.interfaceType && mobile.connect && mobile.isPaired &&
+        mobile.validatePairing && mobile.startSession && mobile.stopSession && mobile.disconnect && mobile.copyValue;
+}
+
+static NSString *normalizedIdentifier(NSString *identifier) {
+    return [[identifier stringByReplacingOccurrencesOfString:@"-" withString:@""] lowercaseString];
+}
+
+typedef struct {
+    BOOL isIPad;
+    BOOL lockStateKnown;
+    BOOL unlocked;
+} DeviceState;
+
+static DeviceState readState(const void *device) {
+    DeviceState state = {0};
+    if (mobile.connect(device) != 0) return state;
+    if (mobile.isPaired(device) && mobile.validatePairing(device) == 0 && mobile.startSession(device) == 0) {
+        NSString *deviceClass = CFBridgingRelease(mobile.copyValue(device, NULL, CFSTR("DeviceClass"), 0));
+        CFTypeRef protected = mobile.copyValue(device, NULL, CFSTR("PasswordProtected"), 0);
+        state.isIPad = [deviceClass isEqualToString:@"iPad"];
+        state.lockStateKnown = protected && CFGetTypeID(protected) == CFBooleanGetTypeID();
+        state.unlocked = state.lockStateKnown && !CFBooleanGetValue((CFBooleanRef)protected);
+        if (protected) CFRelease(protected);
+        mobile.stopSession(device);
+    }
+    mobile.disconnect(device);
+    return state;
+}
+
+static NSArray<NSString *> *connectedIPads(void) {
+    NSMutableArray<NSString *> *matches = [NSMutableArray array];
+    CFArrayRef devices = mobile.list();
+    if (!devices) return matches;
+    for (CFIndex index = 0; index < CFArrayGetCount(devices); index++) {
+        const void *device = CFArrayGetValueAtIndex(devices, index);
+        if (mobile.interfaceType(device) != 1) continue;
+        NSString *identifier = normalizedIdentifier(CFBridgingRelease(mobile.identifier(device)));
+        if (identifier.length && USBDeviceLocation(identifier) && readState(device).isIPad) {
+            [matches addObject:identifier];
+        }
+    }
+    CFRelease(devices);
+    return matches;
+}
+
+static DeviceState usbIPadState(NSString *target) {
+    DeviceState state = {0};
+    CFArrayRef devices = mobile.list();
+    if (!devices) return state;
+    for (CFIndex index = 0; index < CFArrayGetCount(devices); index++) {
+        const void *device = CFArrayGetValueAtIndex(devices, index);
+        if (mobile.interfaceType(device) != 1) continue;
+        NSString *identifier = normalizedIdentifier(CFBridgingRelease(mobile.identifier(device)));
+        if (![identifier isEqualToString:target]) continue;
+        state = readState(device);
+        break;
+    }
+    CFRelease(devices);
+    return state;
+}
+
+static id controlPreference(void) {
+    CFPreferencesSynchronize(preferencesDomain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
+    return CFBridgingRelease(CFPreferencesCopyValue(disableKey, preferencesDomain,
+                                                   kCFPreferencesCurrentUser, kCFPreferencesCurrentHost));
+}
+
+static BOOL writeControlPreference(id value) {
+    CFPreferencesSetValue(disableKey, (__bridge CFPropertyListRef)value, preferencesDomain,
+                          kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
+    return CFPreferencesSynchronize(preferencesDomain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
+}
+
+typedef NS_ENUM(NSInteger, GateState) {
+    Checking,
+    USBMissing,
+    Locked,
+    Unavailable,
+    Eligible,
+};
+
+static GateState gateState(NSString *identifier) {
+    if (!USBDeviceLocation(identifier)) return USBMissing;
+    DeviceState state = usbIPadState(identifier);
+    if (!USBDeviceLocation(identifier)) return USBMissing;
+    if (!state.isIPad || !state.lockStateKnown) return Unavailable;
+    return state.unlocked ? Eligible : Locked;
+}
+
+static const char *describeState(GateState state) {
+    switch (state) {
+        case Checking: return "checking the attached iPad";
+        case USBMissing: return "target iPad is not on USB";
+        case Locked: return "USB iPad is locked";
+        case Unavailable: return "USB iPad lock state is unavailable";
+        case Eligible: return "USB iPad is unlocked";
+    }
+}
+
+@interface IPadUSBMode : NSObject <NSApplicationDelegate, NSPopoverDelegate>
+@property NSString *identifier;
+@property NSString *mode;
+@property NSStatusItem *statusItem;
+@property NSPopover *popover;
+@property ModePanel *modePanel;
+@property DisplayReminder *displayPrompt;
+@property NSDictionary *verifiedTarget;
+@property BOOL wakeNeedsRevalidation;
+@property id originalControlPreference;
+@property NSNumber *writtenControlPreference;
+@property BOOL managingControl;
+@property USBDisplaySender *displaySender;
+@property ODAutomation *automation;
+@property BOOL fellBack;
+@property NSTimeInterval ignoreWakeDetachUntil;
+@property ODSettingsController *displaySettings;
+@property BOOL canReadDevice;
+@property BOOL confirmingWake;
+@property dispatch_queue_t probeQueue;
+@property GateState gate;
+@property BOOL checking;
+@property BOOL wakeRequested;
+@property BOOL waking;
+@property NSString *wakeStatus;
+@property NSString *lastStatus;
+@property NSURL *receiverDeveloperDirectory;
+@property NSTask *receiverTask;
+@property NSUInteger receiverGeneration;
+@property BOOL receiverLaunchRequested;
+@property BOOL receiverLaunching;
+@property NSTimeInterval receiverConnectionDeadline;
+@property NSString *receiverError;
+@end
+
+@implementation IPadUSBMode
+
+- (void)applicationDidFinishLaunching:(NSNotification *)notification {
+    (void)notification;
+    self.probeQueue = dispatch_queue_create("io.github.ipad-usb-modes.device-state", DISPATCH_QUEUE_SERIAL);
+    self.gate = Checking;
+    self.verifiedTarget = [NSUserDefaults.standardUserDefaults dictionaryForKey:wakeKey];
+    if ([self receiverAutoOpenEnabled]) self.receiverDeveloperDirectory = OpenDisplayDeveloperDirectory();
+
+    self.automation = [[ODAutomation alloc] init];
+    self.displaySender = [[USBDisplaySender alloc] init];
+    __weak IPadUSBMode *weakSelf = self;
+    self.displaySender.shortcut.onSwitch = ^{
+        IPadUSBMode *controller = weakSelf;
+        if (!controller.modePanel.modePicker.enabled || NSApp.modalWindow) return;
+        [controller selectMode:[controller.mode isEqualToString:displayMode] ? controlMode : displayMode];
+    };
+    [self.displaySender.shortcut start];
+    self.displaySender.onChange = ^{ [weakSelf probe]; };
+    self.displaySender.onRetry = ^{
+        IPadUSBMode *controller = weakSelf;
+        [controller.automation resetRecovery];
+        controller.gate = Checking;
+        [controller probe];
+    };
+    [self setupPanel];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(screensChanged:)
+        name:NSApplicationDidChangeScreenParametersNotification object:nil];
+
+    [self applyMode];
+    [self probe];
+    NSTimer *timer = [NSTimer timerWithTimeInterval:2 repeats:YES block:^(__unused NSTimer *timer) {
+        [self probe];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+    if (!self.identifier.length && self.canReadDevice) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSAlert *alert = [self alertWithMessage:[@"設定 " stringByAppendingString:toolName]
+                                            detail:@"請用 USB 接上一台已信任的 iPad，並先解鎖。登錄後可在 Mac 選單列切換模式。USB 自動亮屏預設關閉。"];
+            [alert addButtonWithTitle:@"登錄 iPad"];
+            [alert addButtonWithTitle:@"稍後"];
+            if ([alert runModal] == NSAlertFirstButtonReturn) [self enroll:nil];
+        });
+    }
+}
+
+- (void)screensChanged:(NSNotification *)notification {
+    (void)notification;
+    [self.displaySender checkMirrorSource];
+}
+
+- (void)setupPanel {
+    self.statusItem = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
+    self.statusItem.button.target = self;
+    self.statusItem.button.action = @selector(togglePanel:);
+    self.statusItem.button.toolTip = toolName;
+
+    self.modePanel = [[ModePanel alloc] initWithAppTitle:toolName];
+    self.popover = [[NSPopover alloc] init];
+    self.popover.contentViewController = self.modePanel;
+    self.popover.behavior = NSPopoverBehaviorTransient;
+    self.popover.delegate = self;
+    [self.modePanel loadViewIfNeeded];
+    self.modePanel.modePicker.target = self;
+    self.modePanel.modePicker.action = @selector(selectPanelMode:);
+    self.modePanel.displayButton.target = self;
+    self.modePanel.displayButton.action = @selector(showDisplaySettings:);
+    self.modePanel.wakeButton.target = self;
+    self.modePanel.wakeButton.action = @selector(configureWake:);
+    self.modePanel.receiverButton.target = self;
+    self.modePanel.receiverButton.action = @selector(toggleReceiverAutoOpen:);
+    self.modePanel.reminderButton.target = self;
+    self.modePanel.reminderButton.action = @selector(toggleDisplayReminder:);
+    self.modePanel.enrollButton.target = self;
+    self.modePanel.enrollButton.action = @selector(enroll:);
+    self.modePanel.quitButton.target = NSApp;
+    self.modePanel.quitButton.action = @selector(terminate:);
+}
+
+- (void)togglePanel:(id)sender {
+    if (self.popover.isShown) {
+        [self.popover performClose:sender];
+        return;
+    }
+    NSStatusBarButton *button = self.statusItem.button;
+    [NSApp activate];
+    [self.popover showRelativeToRect:button.bounds ofView:button preferredEdge:NSRectEdgeMinY];
+}
+
+- (void)popoverDidShow:(NSNotification *)notification {
+    (void)notification;
+    [self.modePanel beginKeyboardNavigation];
+}
+
+- (void)popoverWillClose:(NSNotification *)notification {
+    (void)notification;
+    [self.modePanel endKeyboardNavigation];
+}
+
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible {
+    (void)app;
+    (void)visible;
+    if (!self.popover.isShown) [self togglePanel:nil];
+    return NO;
+}
+
+- (void)selectPanelMode:(NSSegmentedControl *)sender {
+    [self selectMode:sender.selectedSegment == 0 ? displayMode : controlMode];
+}
+
+- (void)setWakeTarget:(NSDictionary *)target {
+    self.verifiedTarget = target;
+    if (target) [NSUserDefaults.standardUserDefaults setObject:target forKey:wakeKey];
+    else [NSUserDefaults.standardUserDefaults removeObjectForKey:wakeKey];
+}
+
+- (void)enroll:(id)sender {
+    (void)sender;
+    if (!self.canReadDevice || self.waking || self.confirmingWake) return;
+    NSArray<NSString *> *candidates = connectedIPads();
+    if (candidates.count != 1) {
+        [self.popover performClose:nil];
+        [self showMessage:@"請接上一台已信任的 iPad"
+                   detail:@"請解鎖 iPad，並確認目前只有這一台 iPad 透過 USB 接到 Mac。"];
+        return;
+    }
+    if (![self.identifier isEqual:candidates.firstObject]) {
+        [self cancelReceiverLaunch];
+        [self.displaySender reset];
+        self.automation = [[ODAutomation alloc] init];
+        self.fellBack = NO;
+        [self setWakeTarget:nil];
+        self.wakeNeedsRevalidation = NO;
+        self.wakeStatus = nil;
+    }
+    self.identifier = candidates.firstObject;
+    [NSUserDefaults.standardUserDefaults setObject:self.identifier forKey:deviceIDKey];
+    self.gate = Checking;
+    [self probe];
+}
+
+- (NSAlert *)alertWithMessage:(NSString *)message detail:(NSString *)detail {
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = message;
+    alert.informativeText = detail;
+    [NSApp activate];
+    return alert;
+}
+
+- (void)showMessage:(NSString *)message detail:(NSString *)detail {
+    NSAlert *alert = [self alertWithMessage:message detail:detail];
+    [alert addButtonWithTitle:@"好"];
+    [alert runModal];
+}
+
+- (void)dismissDisplayPrompt:(id)sender {
+    (void)sender;
+    [self.displayPrompt orderOut:nil];
+}
+
+- (void)setDisplayReminderSuppressed:(BOOL)suppressed {
+    [NSUserDefaults.standardUserDefaults setBool:suppressed forKey:suppressDisplayPromptKey];
+    self.modePanel.reminderButton.state = suppressed ? NSControlStateValueOff : NSControlStateValueOn;
+}
+
+- (void)saveDisplayPromptPreference:(NSButton *)sender {
+    [self setDisplayReminderSuppressed:sender.state == NSControlStateValueOn];
+}
+
+- (void)toggleDisplayReminder:(NSButton *)sender {
+    BOOL suppressed = sender.state != NSControlStateValueOn;
+    [self setDisplayReminderSuppressed:suppressed];
+    if (suppressed) [self dismissDisplayPrompt:nil];
+}
+
+- (BOOL)receiverAutoOpenEnabled {
+    return [self.identifier isEqualToString:
+            [NSUserDefaults.standardUserDefaults stringForKey:autoReceiverDeviceKey]];
+}
+
+- (void)toggleReceiverAutoOpen:(NSButton *)sender {
+    [self cancelReceiverLaunch];
+    NSUserDefaults *preferences = NSUserDefaults.standardUserDefaults;
+    if (sender.state == NSControlStateValueOn) {
+        self.receiverDeveloperDirectory = OpenDisplayDeveloperDirectory();
+        if (self.receiverDeveloperDirectory && self.identifier.length) {
+            [preferences setObject:self.identifier forKey:autoReceiverDeviceKey];
+            [self dismissDisplayPrompt:nil];
+        } else {
+            [self.popover performClose:nil];
+            [self showMessage:@"需要完整的 Xcode"
+                       detail:@"安裝並開啟 Xcode，透過 USB 配對 iPad 並開啟 iPad 的開發者模式後，再啟用這項功能。"];
+        }
+    } else {
+        [preferences removeObjectForKey:autoReceiverDeviceKey];
+        self.receiverDeveloperDirectory = nil;
+    }
+    self.gate = Checking;
+    [self probe];
+}
+
+- (void)showDisplayPrompt {
+    if ([NSUserDefaults.standardUserDefaults boolForKey:suppressDisplayPromptKey]) return;
+
+    [self.popover performClose:nil];
+    if (!self.displayPrompt) {
+        self.displayPrompt = [[DisplayReminder alloc] init];
+        self.displayPrompt.suppressionButton.target = self;
+        self.displayPrompt.suppressionButton.action = @selector(saveDisplayPromptPreference:);
+    }
+    self.displayPrompt.suppressionButton.state = NSControlStateValueOff;
+    [NSApp activate];
+    [self.displayPrompt center];
+    [self.displayPrompt makeKeyAndOrderFront:nil];
+}
+
+- (void)configureWake:(id)sender {
+    (void)sender;
+    if (self.waking || self.confirmingWake || !self.identifier.length) return;
+    if (self.verifiedTarget) {
+        [self setWakeTarget:nil];
+        self.wakeNeedsRevalidation = NO;
+        self.wakeStatus = nil;
+        [self applyMode];
+        return;
+    }
+
+    [self.popover performClose:nil];
+    self.confirmingWake = YES;
+    self.waking = YES;
+    self.wakeStatus = nil;
+    NSString *identifier = self.identifier;
+    dispatch_async(self.probeQueue, ^{
+        NSDictionary *target = USBWakeTarget(identifier);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.waking = NO;
+            if (target && [self confirmWakeTest:target]) {
+                [self cycleTarget:target testing:YES];
+                return;
+            }
+            self.confirmingWake = NO;
+            if (!target) {
+                [self showMessage:@"找不到可單獨斷電的 iPad USB 埠"
+                           detail:@"請確認已安裝 uhubctl、iPad 已接上 USB，而且這個集線器支援單埠斷電。你仍可按 iPad 的電源鍵亮屏。"];
+            }
+            [self probe];
+        });
+    });
+    [self applyMode];
+}
+
+- (BOOL)confirmWakeTest:(NSDictionary *)target {
+    NSString *detail = [NSString stringWithFormat:@"%@\n\n請鎖定 iPad，等螢幕熄滅，然後按「測試」。小工具會只對這一個實體埠斷電約兩秒再復電。測試時請保留原本的 USB 線和插孔。",
+                        USBWakeTargetDescription(target)];
+    NSAlert *alert = [self alertWithMessage:@"測試 iPad 的 USB 亮屏" detail:detail];
+    [alert addButtonWithTitle:@"測試"];
+    [alert addButtonWithTitle:@"取消"];
+    return [alert runModal] == NSAlertFirstButtonReturn;
+}
+
+- (void)cycleTarget:(NSDictionary *)target testing:(BOOL)testing {
+    self.waking = YES;
+    NSString *identifier = self.identifier;
+    dispatch_async(self.probeQueue, ^{
+        BOOL restored = USBWakeCycle(identifier, target, ^BOOL{
+            return gateState(identifier) == Locked &&
+                [target[@"location"] isEqual:USBDeviceLocation(identifier)];
+        });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.waking = NO;
+            self.ignoreWakeDetachUntil = NSProcessInfo.processInfo.systemUptime + 8;
+            if (restored) {
+                os_log(OS_LOG_DEFAULT, "USB wake cycle verified: %{public}@", USBWakeTargetDescription(target));
+                self.wakeStatus = @"USB 已復電，請在 iPad 解鎖";
+                if (testing) {
+                    NSAlert *alert = [self alertWithMessage:@"iPad 的鎖定畫面有亮起嗎？"
+                                                    detail:@"已確認指定埠斷電再復電。若鎖定畫面自行亮起，按「有，啟用」保存這個埠。"];
+                    [alert addButtonWithTitle:@"有，啟用"];
+                    [alert addButtonWithTitle:@"沒有，維持關閉"];
+                    if ([alert runModal] == NSAlertFirstButtonReturn) {
+                        [self setWakeTarget:target];
+                        self.wakeNeedsRevalidation = NO;
+                    }
+                }
+            } else {
+                [self setWakeTarget:nil];
+                self.wakeNeedsRevalidation = YES;
+                self.wakeStatus = @"USB 亮屏已關閉，請手動亮屏並重新測試";
+                if (testing) {
+                    [self showMessage:@"未通過 USB 亮屏測試"
+                               detail:@"請確認 iPad 仍接在剛才選定的埠，且在測試前已鎖定。若 iPad 沒有重新連上，請重新插接 USB 線。"];
+                }
+            }
+            self.confirmingWake = NO;
+            [self probe];
+        });
+    });
+    [self applyMode];
+}
+
+- (void)selectMode:(NSString *)mode {
+    if (self.waking || self.confirmingWake) return;
+    [self cancelReceiverLaunch];
+    BOOL wasDeferred = self.automation.deferred;
+    [self.automation manualSelection];
+    self.fellBack = NO;
+    BOOL wantsDisplay = [mode isEqualToString:displayMode];
+    if (wantsDisplay && [self receiverAutoOpenEnabled]) {
+        self.receiverDeveloperDirectory = OpenDisplayDeveloperDirectory();
+        self.receiverLaunchRequested = YES;
+        self.gate = Checking;
+        [self dismissDisplayPrompt:nil];
+    }
+    self.wakeRequested = self.verifiedTarget != nil;
+    self.wakeStatus = nil;
+    if (wasDeferred || ![self.mode isEqualToString:mode]) {
+        [NSUserDefaults.standardUserDefaults setObject:mode forKey:modeKey];
+        self.mode = mode;
+        self.gate = Checking;
+        [self applyMode];
+        if (wantsDisplay && !self.receiverLaunchRequested) [self showDisplayPrompt];
+        else [self dismissDisplayPrompt:nil];
+    }
+    [self probe];
+}
+
+- (void)observeAttachment:(BOOL)connected {
+    if (!connected && NSProcessInfo.processInfo.systemUptime < self.ignoreWakeDetachUntil) return;
+    NSString *action = [self.automation observeUSB:connected];
+    if (!connected) {
+        self.fellBack = NO;
+        [self cancelReceiverLaunch];
+        return;
+    }
+    if (!action) return;
+    if (self.automation.deferred) {
+        [self cancelReceiverLaunch];
+        [self dismissDisplayPrompt:nil];
+        return;
+    }
+    if ([action isEqualToString:displayMode] || [action isEqualToString:controlMode]) {
+        self.mode = action;
+        [NSUserDefaults.standardUserDefaults setObject:action forKey:modeKey];
+        [self cancelReceiverLaunch];
+        if ([action isEqualToString:displayMode] && [self receiverAutoOpenEnabled] && !self.displaySender.isPaused) {
+            self.receiverDeveloperDirectory = OpenDisplayDeveloperDirectory();
+            self.receiverLaunchRequested = YES;
+        }
+    }
+}
+
+- (void)probe {
+    if (!self.canReadDevice || !self.identifier.length || self.checking || self.waking || self.confirmingWake) {
+        [self applyMode];
+        return;
+    }
+    self.checking = YES;
+    NSString *identifier = self.identifier;
+    NSString *mode = self.mode;
+    NSURL *receiverDirectory = [mode isEqualToString:displayMode] && [self receiverAutoOpenEnabled]
+        ? self.receiverDeveloperDirectory : nil;
+    dispatch_async(self.probeQueue, ^{
+        GateState state = gateState(identifier);
+        if (state == Unavailable && receiverDirectory) {
+            NSNumber *passcodeRequired = OpenDisplayReceiverPasscodeRequired(receiverDirectory, identifier);
+            if (passcodeRequired) state = passcodeRequired.boolValue ? Locked : Eligible;
+        }
+        NSNumber *location = USBDeviceLocation(identifier);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.checking = NO;
+            if (![self.identifier isEqual:identifier] || ![self.mode isEqualToString:mode] ||
+                (receiverDirectory && ![self receiverAutoOpenEnabled])) {
+                [self probe];
+                return;
+            }
+            self.gate = location ? state : USBMissing;
+            [self observeAttachment:location != nil];
+            if (state == Eligible) self.wakeStatus = nil;
+            NSDictionary *target = self.verifiedTarget;
+            if (target && location && ![target[@"location"] isEqual:location]) {
+                [self setWakeTarget:nil];
+                self.wakeNeedsRevalidation = YES;
+                self.wakeStatus = @"iPad 已換 USB 埠，請重新測試亮屏";
+                os_log(OS_LOG_DEFAULT, "USB wake disabled after a different physical port was detected");
+                target = nil;
+            }
+            BOOL shouldWake = self.wakeRequested && target && self.gate == Locked;
+            self.wakeRequested = NO;
+            if (shouldWake) [self cycleTarget:target testing:NO];
+            else [self applyMode];
+        });
+    });
+}
+
+- (BOOL)applyControl:(BOOL)enabled {
+    id previous = controlPreference();
+    if (!self.managingControl) {
+        self.originalControlPreference = previous;
+        self.managingControl = YES;
+    }
+    BOOL disabled = [previous isEqual:@YES];
+    if (disabled == !enabled) return YES;
+    NSNumber *updated = @(!enabled);
+    if (!writeControlPreference(updated)) return NO;
+    self.writtenControlPreference = updated;
+    return YES;
+}
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
+    (void)sender;
+    return self.waking || self.confirmingWake ? NSTerminateCancel : NSTerminateNow;
+}
+
+- (void)applicationWillTerminate:(NSNotification *)notification {
+    (void)notification;
+    [self cancelReceiverLaunch];
+    [self.displaySender.shortcut stop];
+    self.displaySender.onChange = nil;
+    self.displaySender.onRetry = nil;
+    [self.displaySender stop];
+    [self releaseControlPreference];
+}
+
+- (void)releaseControlPreference {
+    if (self.writtenControlPreference && [controlPreference() isEqual:self.writtenControlPreference]) {
+        if (!writeControlPreference(self.originalControlPreference)) return;
+    }
+    self.managingControl = NO;
+    self.writtenControlPreference = nil;
+}
+
+- (void)showStatus:(NSString *)message detail:(NSString *)detail symbol:(NSString *)symbol {
+    [self.displaySender panelStatus:message detail:detail];
+    [self.modePanel updateConnection:message detail:detail symbol:symbol];
+    NSSize size = self.modePanel.view.fittingSize;
+    if (!NSEqualSizes(self.popover.contentSize, size)) self.popover.contentSize = size;
+    self.statusItem.button.toolTip = [NSString stringWithFormat:@"%@：%@", toolName, message];
+    if (![message isEqualToString:self.lastStatus]) {
+        os_log(OS_LOG_DEFAULT, "mode=%{public}@, USB=%{public}s, status=%{public}@", self.mode,
+               describeState(self.gate), message);
+        self.lastStatus = message;
+    }
+}
+
+- (void)updatePanelForDisplayMode:(BOOL)wantsDisplay {
+    BOOL busy = self.waking || self.confirmingWake;
+    BOOL registered = self.identifier.length > 0;
+    NSString *label = wantsDisplay && self.displaySender.isMirroring ? @"鏡像輸出" : @"延伸螢幕";
+    if (![[self.modePanel.modePicker labelForSegment:0] isEqualToString:label]) {
+        [self.modePanel.modePicker setLabel:label forSegment:0];
+    }
+    self.modePanel.modePicker.selectedSegment = wantsDisplay ? 0 : 1;
+    self.modePanel.modePicker.enabled = self.canReadDevice && registered && !busy;
+    self.modePanel.wakeButton.enabled = self.canReadDevice && registered && !busy;
+    self.modePanel.wakeButton.title = self.verifiedTarget ? @"關閉" : @"測試並啟用…";
+    [self.modePanel.wakeButton setAccessibilityLabel:self.verifiedTarget ? @"關閉 USB 自動亮屏" : @"測試並啟用 USB 自動亮屏"];
+    self.modePanel.enrollButton.enabled = self.canReadDevice && !busy;
+    self.modePanel.receiverButton.enabled = self.canReadDevice && registered && !busy;
+    self.modePanel.receiverButton.state = [self receiverAutoOpenEnabled] ? NSControlStateValueOn : NSControlStateValueOff;
+    self.modePanel.reminderButton.state = [NSUserDefaults.standardUserDefaults boolForKey:suppressDisplayPromptKey]
+        ? NSControlStateValueOff : NSControlStateValueOn;
+
+    if (busy) [self.modePanel updateWake:@"正在驗證 USB 埠…"];
+    else if (self.verifiedTarget) [self.modePanel updateWake:@"已啟用"];
+    else if (self.wakeNeedsRevalidation) [self.modePanel updateWake:@"需重新驗證 USB 埠"];
+    else [self.modePanel updateWake:@"已關閉"];
+
+    if (!self.canReadDevice) {
+        [self.modePanel updateDevice:@"iPad 狀態無法讀取" symbol:@"exclamationmark.circle" connected:NO];
+    } else if (!registered) {
+        [self.modePanel updateDevice:@"尚未登錄 iPad" symbol:@"ipad" connected:NO];
+    } else {
+        switch (self.gate) {
+            case Checking:
+                [self.modePanel updateDevice:@"正在讀取 USB 狀態" symbol:@"hourglass" connected:NO];
+                break;
+            case USBMissing:
+                [self.modePanel updateDevice:@"iPad 尚未接上 USB" symbol:@"cable.connector" connected:NO];
+                break;
+            case Locked:
+                [self.modePanel updateDevice:@"已接 USB · iPad 已鎖定" symbol:@"lock" connected:NO];
+                break;
+            case Unavailable:
+                [self.modePanel updateDevice:@"已接 USB · 狀態暫時讀不到" symbol:@"exclamationmark.circle" connected:NO];
+                break;
+            case Eligible:
+                [self.modePanel updateDevice:@"已接 USB · iPad 已解鎖" symbol:@"checkmark.circle.fill" connected:YES];
+                break;
+        }
+    }
+}
+
+- (void)showDisplaySettings:(id)sender {
+    [self.popover performClose:sender];
+    if (!self.displaySettings) {
+        self.displaySettings = [[ODSettingsController alloc] initWithSender:self.displaySender];
+    }
+    [NSApp activate];
+    [self.displaySettings showWindow:nil];
+}
+
+- (void)cancelReceiverLaunch {
+    self.receiverGeneration++;
+    self.receiverLaunchRequested = NO;
+    self.receiverLaunching = NO;
+    self.receiverError = nil;
+    self.receiverConnectionDeadline = 0;
+    NSTask *task = self.receiverTask;
+    self.receiverTask = nil;
+    if (task.isRunning) [task terminate];
+}
+
+- (void)receiverLaunchFailed:(NSString *)detail {
+    self.receiverLaunchRequested = NO;
+    self.receiverLaunching = NO;
+    self.receiverConnectionDeadline = 0;
+    self.receiverError = detail;
+    [self showDisplayPrompt];
+}
+
+- (void)launchReceiver {
+    self.receiverLaunchRequested = NO;
+    NSURL *directory = self.receiverDeveloperDirectory;
+    if (!directory) {
+        [self receiverLaunchFailed:@"找不到 Xcode。請先在 iPad 手動開啟 OpenDisplay。"];
+        return;
+    }
+    self.receiverLaunching = YES;
+    NSUInteger generation = self.receiverGeneration;
+    NSString *identifier = self.identifier;
+    dispatch_async(self.probeQueue, ^{
+        BOOL ready = USBDeviceLocation(identifier) && OpenDisplayReceiverCanLaunch(directory, identifier);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.receiverGeneration != generation) return;
+            if (!ready || self.gate != Eligible || !USBDeviceLocation(identifier)) {
+                [self receiverLaunchFailed:@"請手動開啟 App，或確認 iPad 已解鎖、透過 USB 配對並開啟開發者模式。"];
+                [self applyMode];
+                return;
+            }
+
+            NSTask *task = OpenDisplayReceiverLaunchTask(directory, identifier);
+            self.receiverTask = task;
+            __weak IPadUSBMode *weakSelf = self;
+            task.terminationHandler = ^(NSTask *finishedTask) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    IPadUSBMode *controller = weakSelf;
+                    if (!controller || controller.receiverTask != finishedTask) return;
+                    controller.receiverTask = nil;
+                    controller.receiverLaunching = NO;
+                    if (finishedTask.terminationStatus == 0) {
+                        controller.receiverConnectionDeadline = NSProcessInfo.processInfo.systemUptime + 20;
+                    } else {
+                        [controller receiverLaunchFailed:@"請確認 iPad 已安裝 OpenDisplay，或在 iPad 上手動開啟。"];
+                    }
+                    [controller applyMode];
+                });
+            };
+            if (![task launchAndReturnError:NULL]) {
+                self.receiverTask = nil;
+                [self receiverLaunchFailed:@"Xcode 無法啟動 iPad 上的 App，請在 iPad 上手動開啟。"];
+                [self applyMode];
+            }
+        });
+    });
+}
+
+- (void)applyMode {
+    BOOL wantsDisplay = [self.mode isEqualToString:displayMode];
+    NSStatusBarButton *button = self.statusItem.button;
+    NSString *description = wantsDisplay && self.displaySender.isMirroring ? @"鏡像輸出" : modeDescription(wantsDisplay);
+    if (![button.image.accessibilityDescription isEqualToString:description]) {
+        button.image = modeIcon(wantsDisplay);
+        button.image.accessibilityDescription = description;
+        [button setAccessibilityLabel:[NSString stringWithFormat:@"%@：%@", toolName, description]];
+    }
+    [self updatePanelForDisplayMode:wantsDisplay];
+    if (!self.canReadDevice || !self.identifier.length) [self.displaySender stop];
+    if (!self.canReadDevice) {
+        [self showStatus:@"無法讀取 iPad" detail:@"這個 macOS 版本暫時無法辨識 iPad 狀態。" symbol:@"exclamationmark.circle"];
+        return;
+    }
+    if (!self.identifier.length) {
+        [self showStatus:@"先登錄 iPad" detail:@"接上並解鎖一台信任這部 Mac 的 iPad，再選擇「登錄 iPad…」。" symbol:@"ipad"];
+        return;
+    }
+    if (self.automation.deferred) {
+        [self.displaySender stop];
+        [self releaseControlPreference];
+        self.modePanel.modePicker.selectedSegment = -1;
+        [self showStatus:@"等待選擇模式" detail:@"已設定為插入 USB 時不自動切換。" symbol:@"hand.tap"];
+        return;
+    }
+    BOOL eligible = !self.waking && !self.confirmingWake && self.gate == Eligible && USBDeviceLocation(self.identifier);
+    if (!eligible && self.receiverLaunching && self.gate != Checking) [self cancelReceiverLaunch];
+    // Stop our own capture before allowing Universal Control to reconnect.
+    if (!wantsDisplay || (!eligible && self.gate != Checking)) [self.automation resetRecovery];
+    if (!wantsDisplay) [self.displaySender reset];
+    else if (!eligible && self.gate != Checking) [self.displaySender stop];
+    BOOL preferenceApplied = (self.gate == Checking && !self.managingControl) ||
+                             [self applyControl:eligible && !wantsDisplay];
+    if (!preferenceApplied) {
+        [self.displaySender stop];
+        [self showStatus:@"無法調整通用控制" detail:@"請在 Mac 的「系統設定 → 顯示器 → 進階⋯」確認通用控制設定。" symbol:@"exclamationmark.circle"];
+    } else if (self.confirmingWake) {
+        [self showStatus:@"正在驗證 iPad USB 埠" detail:@"請保持 iPad 接在目前的 USB 埠。" symbol:@"hourglass"];
+    } else if (self.waking) {
+        [self showStatus:@"正在喚醒 iPad" detail:@"鎖定畫面亮起後，請在 iPad 上解鎖。" symbol:@"hourglass"];
+    } else if (!eligible) {
+        if (self.gate == Checking) {
+            [self showStatus:@"正在檢查 iPad" detail:@"" symbol:@"hourglass"];
+        } else if (!USBDeviceLocation(self.identifier)) {
+            [self showStatus:@"接上 iPad" detail:@"請用支援資料傳輸的 USB 線接上已登錄的 iPad。" symbol:@"cable.connector"];
+        } else if (self.wakeStatus) {
+            [self showStatus:self.wakeStatus detail:@"" symbol:@"ipad"];
+        } else if (self.gate == Unavailable) {
+            [self showStatus:@"暫時無法讀取鎖定狀態" detail:@"請解鎖 iPad，並確認 iPad 已信任這部 Mac。" symbol:@"exclamationmark.circle"];
+        } else {
+            [self showStatus:@"解鎖 iPad" detail:@"解鎖後會繼續處理已選取的模式。" symbol:@"lock"];
+        }
+    } else if (!wantsDisplay) {
+        [self showStatus:@"通用控制已啟用" detail:self.fellBack ? @"延伸螢幕重試失敗，已切回通用控制。" :
+            @"由 macOS 負責重連。連上後，可從 Mac 螢幕邊緣將游標移到 iPad。" symbol:@"cursorarrow"];
+    } else {
+        [self.displaySender ensureDevice:self.identifier];
+        switch ([self.automation evaluate:self.displaySender]) {
+            case RecoveryActionRetry:
+                [self cancelReceiverLaunch];
+                self.receiverLaunchRequested = [self receiverAutoOpenEnabled];
+                [self.displaySender automaticRetry];
+                [self.displaySender ensureDevice:self.identifier];
+                break;
+            case RecoveryActionControl:
+                [self cancelReceiverLaunch];
+                [self dismissDisplayPrompt:nil];
+                self.fellBack = YES;
+                self.mode = controlMode;
+                [NSUserDefaults.standardUserDefaults setObject:controlMode forKey:modeKey];
+                [self applyMode];
+                return;
+            case RecoveryActionStopped:
+                [self cancelReceiverLaunch];
+                [self.displaySender endRetries];
+                break;
+            case RecoveryActionNone: break;
+        }
+        [self showDisplayStatus];
+    }
+}
+
+- (void)showDisplayStatus {
+    USBDisplaySender *sender = self.displaySender;
+    if (sender.isStreaming || sender.needsAttention || sender.isMirroring) {
+        [self dismissDisplayPrompt:nil];
+        if (sender.isStreaming && (self.receiverLaunchRequested || self.receiverLaunching ||
+                                   self.receiverConnectionDeadline || self.receiverError)) {
+            [self cancelReceiverLaunch];
+        }
+    }
+    if (!sender.isWaiting) {
+        [self showStatus:sender.statusTitle detail:sender.statusDetail
+                  symbol:sender.needsAttention ? @"exclamationmark.circle" : @"display"];
+        return;
+    }
+    if (self.receiverLaunchRequested) [self launchReceiver];
+    if (self.receiverConnectionDeadline && NSProcessInfo.processInfo.systemUptime >= self.receiverConnectionDeadline) {
+        [self receiverLaunchFailed:@"請在 iPad 確認 OpenDisplay 已開啟，並保持 USB 線接著。"];
+    }
+    if (self.receiverLaunching) {
+        [self showStatus:@"正在開啟 iPad 上的 OpenDisplay" detail:@"" symbol:@"hourglass"];
+    } else if (self.receiverConnectionDeadline) {
+        [self showStatus:@"等待 iPad 回應" detail:@"請保持 iPad 解鎖並接著 USB。" symbol:@"hourglass"];
+    } else {
+        [self showStatus:sender.statusTitle detail:self.receiverError ?: sender.statusDetail symbol:@"display"];
+    }
+}
+
+@end
+
+int main(int argc, const char *argv[]) {
+    @autoreleasepool {
+        BOOL canReadDevice = loadMobileDevice();
+        NSUserDefaults *configuration = NSUserDefaults.standardUserDefaults;
+        NSString *identifier = [configuration stringForKey:deviceIDKey];
+        if (argc == 2 && strcmp(argv[1], "--status") == 0) {
+            printf("mode=%s\n", ([configuration stringForKey:modeKey] ?: controlMode).UTF8String);
+            puts(identifier.length && canReadDevice ? describeState(gateState(identifier)) : "iPad lock state unavailable");
+            puts([configuration dictionaryForKey:wakeKey] ? "USB wake enabled" : "USB wake disabled");
+            return 0;
+        }
+        if (argc == 2 && strcmp(argv[1], "--usb-wake-check") == 0) {
+            NSDictionary *target = canReadDevice && identifier.length ? USBWakeTarget(identifier) : nil;
+            puts(target ? USBWakeTargetDescription(target).UTF8String : "No matching iPad port");
+            return target ? 0 : 1;
+        }
+        if (argc != 1) return 2;
+
+        NSApplication *application = NSApplication.sharedApplication;
+        [application setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        __attribute__((objc_precise_lifetime)) IPadUSBMode *controller = [[IPadUSBMode alloc] init];
+        controller.identifier = identifier;
+        controller.canReadDevice = canReadDevice;
+        controller.mode = [configuration stringForKey:modeKey] ?: controlMode;
+        application.delegate = controller;
+        [application run];
+        return 0;
+    }
+}
