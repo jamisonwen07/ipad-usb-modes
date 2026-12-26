@@ -126,3 +126,9 @@ v0.4.0 沿用 v0.3.2 的內建傳送端與偏好設定。登入啟動、全域�
 [上游維護說明](Vendor/OpenDisplay/README.md) 記錄完整倉庫、基準版本和本機調整。僅手動檢查更新，不會定期連線或自動合併。
 
 本整合版採用 [GPL 第 3 版](LICENSE)。OpenDisplay © 2026 Philip Poloczek。原有程式碼保留 [MIT 聲明](LICENSE-MIT)。詳見 [第三方聲明](ThirdPartyNotices.txt)。散布二進位檔時請一併提供對應的完整原始碼與建置檔。
+
+## 支持這個專案
+
+如果這個工具對你有幫助，歡迎[透過 PayPal 請我喝杯咖啡](https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C)，支持持續開發與維護。
+
+<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="掃描 QR Code，透過 PayPal 贊助 iPad USB 模式切換" width="172"></a>

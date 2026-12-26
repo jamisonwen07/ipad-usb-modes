@@ -113,3 +113,9 @@ The registered iPad identifier, verified USB port, language, display quality, si
 To uninstall, quit the menu bar app and remove it. Optionally remove its saved preferences with `defaults delete io.github.jamisonwen07.ipad-usb-modes` after quitting.
 
 See the [upstream maintenance notes](Vendor/OpenDisplay/README.md). The integrated app is distributed under [GPL version 3](LICENSE). OpenDisplay © 2026 Philip Poloczek. The original code retains its [MIT notice](LICENSE-MIT). See [third-party notices](ThirdPartyNotices.txt). Include the complete corresponding source and build files when distributing binaries.
+
+## Support this project
+
+If you find this tool helpful, consider [buying me a coffee via PayPal](https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C) to support ongoing development and maintenance.
+
+<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="Scan the QR code to support iPad USB Modes via PayPal" width="172"></a>
