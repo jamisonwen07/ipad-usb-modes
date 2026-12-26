@@ -34,17 +34,47 @@ int main(void) {
         ModePanel *panel = [[ModePanel alloc] initWithAppTitle:@"iPad USB 模式切換"];
         [panel loadViewIfNeeded];
         panel.modePicker.selectedSegment = 0;
-        [panel updateDevice:@"已接 USB · iPad 已解鎖" symbol:@"checkmark.circle.fill" connected:YES];
-        [panel updateConnection:@"需要螢幕錄製權限" detail:@"請在「OpenDisplay 設定」中允許本 App 錄製螢幕。"
-                        symbol:@"exclamationmark.circle"];
-        [panel updateWake:@"已關閉"];
+        [panel updateDevice:@"USB 已連接 · 已解鎖" symbol:@"cable.connector" connected:YES];
+        [panel updateConnection:@"延伸螢幕已連接" detail:@"1152 × 1536 · HEVC · 平衡"
+                        symbol:@"checkmark.circle.fill" action:PanelActionNone];
         NSWindow *host = [NSWindow windowWithContentViewController:panel];
         NSSize size = panel.view.fittingSize;
         [host setContentSize:size];
-        NSCAssert(size.width == 344 && size.height > 200, @"Panel size");
-        NSCAssert(panel.modePicker.nextKeyView == panel.displayButton &&
-                  panel.displayButton.nextKeyView == panel.wakeButton, @"Keyboard order");
+        printf("Compact panel %.0f × %.0f pt.\n", size.width, size.height);
+        NSCAssert(size.width == 344 && size.height > 145 && size.height < 246, @"Panel size");
+        NSCAssert(panel.modePicker.nextKeyView == panel.contextButton && panel.contextButton.hidden &&
+                  panel.contextButton.nextKeyView == panel.displayButton &&
+                  panel.displayButton.nextKeyView == panel.detailsButton &&
+                  panel.detailsButton.nextKeyView == panel.moreButton, @"Keyboard order");
+        NSCAssert([panel.moreButton.menu.itemArray containsObject:panel.enrollItem] &&
+                  [panel.quitItem.keyEquivalent isEqual:@"q"], @"More menu");
         snapshot(panel.view, @"build/panel.png");
+        panel.modePicker.selectedSegment = 1;
+        [panel updateConnection:@"通用控制已啟用" detail:@"鍵鼠連結由 macOS 管理。"
+                        symbol:@"cursorarrow" action:PanelActionCheckLink];
+        [host setContentSize:panel.view.fittingSize];
+        NSCAssert(!panel.contextButton.hidden && [panel.contextButton.title isEqual:@"檢查連結"], @"Link action");
+        snapshot(panel.view, @"build/panel-control.png");
+        panel.modePicker.selectedSegment = 0;
+        [panel updateConnection:@"需要螢幕錄製權限" detail:@"允許後才能傳送畫面。"
+                        symbol:@"exclamationmark.circle" action:PanelActionPermissions];
+        [host setContentSize:panel.view.fittingSize];
+        NSCAssert([panel.contextButton.title isEqual:@"前往授權"], @"Permission action");
+        snapshot(panel.view, @"build/panel-permission.png");
+        [panel updateConnection:@"無法傳送畫面" detail:@"請確認螢幕錄製權限，並在 iPad 開啟 OpenDisplay 後重試。"
+                        symbol:@"exclamationmark.circle" action:PanelActionRetry];
+        [host setContentSize:panel.view.fittingSize];
+        NSCAssert([panel.contextButton.title isEqual:@"重新連線"] && panel.view.fittingSize.width == 344, @"Retry");
+        snapshot(panel.view, @"build/panel-retry.png");
+        NSDictionary *actions = @{@(PanelActionEnroll): @"登錄 iPad…", @(PanelActionChooseSource): @"選擇來源",
+                                  @(PanelActionDevice): @"USB 設定"};
+        for (NSNumber *action in actions) {
+            [panel updateConnection:@"需要處理" detail:@"" symbol:@"exclamationmark.circle" action:action.integerValue];
+            NSCAssert(panel.currentAction == action.integerValue && !panel.contextButton.hidden &&
+                      [panel.contextButton.title isEqual:actions[action]], @"Context action mismatch");
+        }
+        [panel updateConnection:@"正在檢查 iPad" detail:@"" symbol:@"hourglass" action:PanelActionNone];
+        NSCAssert(panel.contextButton.hidden, @"Hide stale action");
         USBDisplaySender *sender = [[USBDisplaySender alloc] init];
         ODSettingsController *settings = [[ODSettingsController alloc] initWithSender:sender];
         NSView *content = settings.window.contentView;

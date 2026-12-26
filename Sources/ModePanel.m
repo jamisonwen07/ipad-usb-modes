@@ -37,21 +37,45 @@ static NSView *spacer(void) {
     return view;
 }
 
+static NSButton *linkButton(NSString *title, NSString *symbol, NSCellImagePosition position) {
+    NSButton *button = [NSButton buttonWithTitle:title target:nil action:NULL];
+    button.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
+    button.imagePosition = position;
+    button.bordered = NO;
+    button.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    button.contentTintColor = NSColor.labelColor;
+    [button.heightAnchor constraintEqualToConstant:26].active = YES;
+    return button;
+}
+
+static NSString *actionTitle(PanelAction action) {
+    switch (action) {
+        case PanelActionNone: return @"";
+        case PanelActionEnroll: return @"登錄 iPad…";
+        case PanelActionPermissions: return @"前往授權";
+        case PanelActionRetry: return @"重新連線";
+        case PanelActionCheckLink: return @"檢查連結";
+        case PanelActionChooseSource: return @"選擇來源";
+        case PanelActionDevice: return @"USB 設定";
+    }
+}
+
 @interface ModePanel ()
 @property (nonatomic, copy) NSString *appTitle;
 @property (nonatomic) NSSegmentedControl *modePicker;
 @property (nonatomic) NSButton *displayButton;
-@property (nonatomic) NSButton *wakeButton;
-@property (nonatomic) NSButton *receiverButton;
-@property (nonatomic) NSButton *reminderButton;
-@property (nonatomic) NSButton *enrollButton;
-@property (nonatomic) NSButton *quitButton;
+@property (nonatomic) NSButton *detailsButton;
+@property (nonatomic) NSButton *contextButton;
+@property (nonatomic) NSPopUpButton *moreButton;
+@property (nonatomic) NSMenuItem *enrollItem;
+@property (nonatomic) NSMenuItem *quitItem;
+@property (nonatomic) PanelAction currentAction;
 @property (nonatomic) NSImageView *deviceIcon;
 @property (nonatomic) NSTextField *deviceLabel;
 @property (nonatomic) NSImageView *connectionIcon;
 @property (nonatomic) NSTextField *connectionTitle;
 @property (nonatomic) NSTextField *connectionDetail;
-@property (nonatomic) NSTextField *wakeLabel;
+@property (nonatomic, copy) NSArray<NSControl *> *keyOrder;
 @property (nonatomic) id tabMonitor;
 @end
 
@@ -71,131 +95,122 @@ static NSView *spacer(void) {
                                                              target:nil action:NULL];
     self.modePicker.segmentStyle = NSSegmentStyleRounded;
     self.modePicker.controlSize = NSControlSizeLarge;
+    self.modePicker.selectedSegmentBezelColor = NSColor.controlAccentColor;
+    self.modePicker.segmentDistribution = NSSegmentDistributionFillEqually;
     [self.modePicker setAccessibilityLabel:@"iPad 使用模式"];
     [self.modePicker setToolTip:@"透過 OpenDisplay 將 iPad 當成延伸螢幕" forSegment:0];
     [self.modePicker setToolTip:@"用 Mac 的鍵盤與滑鼠操作 iPad" forSegment:1];
-    [self.modePicker setWidth:0 forSegment:0];
-    [self.modePicker setWidth:0 forSegment:1];
+    [self.modePicker setImage:[NSImage imageWithSystemSymbolName:@"display" accessibilityDescription:nil] forSegment:0];
+    [self.modePicker setImage:[NSImage imageWithSystemSymbolName:@"cursorarrow" accessibilityDescription:nil] forSegment:1];
 
-    self.displayButton = [NSButton buttonWithTitle:@"OpenDisplay 設定…" target:nil action:NULL];
-    self.displayButton.toolTip = @"調整顯示方式、畫質、桌面大小和系統權限";
-    self.wakeButton = [NSButton buttonWithTitle:@"測試並啟用…" target:nil action:NULL];
-    self.wakeButton.toolTip = @"指定的 USB 埠需通過亮屏測試後才能啟用";
-    self.receiverButton = [NSButton checkboxWithTitle:@"自動開啟 iPad 上的 OpenDisplay" target:nil action:NULL];
-    self.receiverButton.toolTip = @"需要 Xcode，以及已透過 USB 配對並啟用開發者模式的 iPad";
-    self.reminderButton = [NSButton checkboxWithTitle:@"切換延伸螢幕時顯示提示" target:nil action:NULL];
-    self.enrollButton = [NSButton buttonWithTitle:@"登錄 iPad…" target:nil action:NULL];
-    self.quitButton = [NSButton buttonWithTitle:@"結束" target:nil action:NULL];
-    [self.quitButton setAccessibilityLabel:[@"結束 " stringByAppendingString:self.appTitle]];
-    self.quitButton.keyEquivalent = @"q";
-    self.quitButton.keyEquivalentModifierMask = NSEventModifierFlagCommand;
-
-    self.wakeLabel = label(@"尚未驗證", 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
-    NSTextField *wakeTitle = label(@"USB 自動亮屏", 13, NSFontWeightSemibold, NSColor.labelColor);
-    NSStackView *wakeText = stack(@[wakeTitle, self.wakeLabel], NSUserInterfaceLayoutOrientationVertical, 4);
-    NSStackView *wakeRow = stack(@[wakeText, spacer(), self.wakeButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
-    NSStackView *footer = stack(@[self.enrollButton, spacer(), self.quitButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
+    NSView *header = [self makeHeader];
+    NSView *connection = [self makeConnectionRow];
+    self.displayButton = linkButton(@"設定…", @"gearshape", NSImageLeading);
+    self.displayButton.toolTip = @"調整顯示器、裝置與 USB、自動化、快捷鍵和權限";
+    self.detailsButton = linkButton(@"連線資訊", @"chevron.right", NSImageTrailing);
+    self.detailsButton.toolTip = @"查看即時影格率、傳輸量和連線時間";
+    NSStackView *footer = stack(@[self.displayButton, spacer(), self.detailsButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
     NSBox *divider = [[NSBox alloc] init];
     divider.boxType = NSBoxSeparator;
 
-    NSView *header = [self makeHeader];
-    NSView *connection = [self makeConnectionCard];
-    NSStackView *body = stack(@[header, self.modePicker, connection, self.displayButton, wakeRow, self.receiverButton,
-                                self.reminderButton, divider, footer],
-                              NSUserInterfaceLayoutOrientationVertical, 12);
+    NSStackView *body = stack(@[header, self.modePicker, connection, divider, footer],
+                              NSUserInterfaceLayoutOrientationVertical, 10);
+    [body setCustomSpacing:4 afterView:divider];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     [root addSubview:body];
     [NSLayoutConstraint activateConstraints:@[
         [root.widthAnchor constraintEqualToConstant:344],
         [body.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:16],
         [body.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-16],
-        [body.topAnchor constraintEqualToAnchor:root.topAnchor constant:16],
-        [body.bottomAnchor constraintEqualToAnchor:root.bottomAnchor constant:-16],
+        [body.topAnchor constraintEqualToAnchor:root.topAnchor constant:15],
+        [body.bottomAnchor constraintEqualToAnchor:root.bottomAnchor constant:-8],
+        [header.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [self.modePicker.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [connection.widthAnchor constraintEqualToAnchor:body.widthAnchor],
-        [self.displayButton.widthAnchor constraintEqualToAnchor:body.widthAnchor],
-        [wakeRow.widthAnchor constraintEqualToAnchor:body.widthAnchor],
+        [connection.heightAnchor constraintGreaterThanOrEqualToConstant:44],
         [divider.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [footer.widthAnchor constraintEqualToAnchor:body.widthAnchor],
     ]];
-
-    self.modePicker.nextKeyView = self.displayButton;
-    self.displayButton.nextKeyView = self.wakeButton;
-    self.wakeButton.nextKeyView = self.receiverButton;
-    self.receiverButton.nextKeyView = self.reminderButton;
-    self.reminderButton.nextKeyView = self.enrollButton;
-    self.enrollButton.nextKeyView = self.quitButton;
-    self.quitButton.nextKeyView = self.modePicker;
+    self.keyOrder = @[self.modePicker, self.contextButton, self.displayButton, self.detailsButton, self.moreButton];
+    for (NSUInteger i = 0; i < self.keyOrder.count; ++i) {
+        self.keyOrder[i].nextKeyView = self.keyOrder[(i + 1) % self.keyOrder.count];
+    }
 }
 
 - (NSView *)makeHeader {
-    NSImageView *appIcon = symbolView(32);
+    NSImageView *appIcon = symbolView(35);
     appIcon.image = NSApp.applicationIconImage;
-    self.deviceIcon = symbolView(12);
-    self.deviceLabel = label(@"正在讀取 iPad 狀態", 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    self.deviceIcon = symbolView(13);
+    self.deviceLabel = label(@"正在讀取 iPad 狀態", 12, NSFontWeightRegular, NSColor.secondaryLabelColor);
     NSStackView *device = stack(@[self.deviceIcon, self.deviceLabel], NSUserInterfaceLayoutOrientationHorizontal, 4);
     NSTextField *title = label(self.appTitle, 15, NSFontWeightSemibold, NSColor.labelColor);
-    NSStackView *heading = stack(@[title, device], NSUserInterfaceLayoutOrientationVertical, 4);
-    return stack(@[appIcon, heading], NSUserInterfaceLayoutOrientationHorizontal, 8);
+    NSStackView *heading = stack(@[title, device], NSUserInterfaceLayoutOrientationVertical, 3);
+
+    self.moreButton = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+    self.moreButton.bordered = NO;
+    self.moreButton.imagePosition = NSImageOnly;
+    self.moreButton.toolTip = @"更多操作";
+    [self.moreButton setAccessibilityLabel:@"更多操作"];
+    ((NSPopUpButtonCell *)self.moreButton.cell).arrowPosition = NSPopUpNoArrow;
+    [self.moreButton.widthAnchor constraintEqualToConstant:30].active = YES;
+    [self.moreButton.heightAnchor constraintEqualToConstant:28].active = YES;
+    self.moreButton.autoenablesItems = NO;
+    [self.moreButton addItemWithTitle:@""];
+    self.moreButton.itemArray.firstObject.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:nil];
+    self.enrollItem = [self.moreButton.menu addItemWithTitle:@"登錄 iPad…" action:NULL keyEquivalent:@""];
+    self.enrollItem.image = [NSImage imageWithSystemSymbolName:@"ipad" accessibilityDescription:nil];
+    [self.moreButton.menu addItem:NSMenuItem.separatorItem];
+    self.quitItem = [self.moreButton.menu addItemWithTitle:@"結束 iPad USB 模式切換" action:NULL keyEquivalent:@"q"];
+    self.quitItem.image = [NSImage imageWithSystemSymbolName:@"power" accessibilityDescription:nil];
+    return stack(@[appIcon, heading, spacer(), self.moreButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
 }
 
-- (NSView *)makeConnectionCard {
-    NSBox *card = [[NSBox alloc] init];
-    card.boxType = NSBoxCustom;
-    card.cornerRadius = 8;
-    card.borderColor = NSColor.separatorColor;
-    card.fillColor = NSColor.controlBackgroundColor;
-
+- (NSView *)makeConnectionRow {
     self.connectionIcon = symbolView(20);
     self.connectionTitle = [NSTextField wrappingLabelWithString:@"正在檢查 iPad"];
     self.connectionTitle.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
-    self.connectionTitle.preferredMaxLayoutWidth = 248;
     self.connectionDetail = [NSTextField wrappingLabelWithString:@""];
     self.connectionDetail.font = [NSFont systemFontOfSize:12];
     self.connectionDetail.textColor = NSColor.secondaryLabelColor;
-    self.connectionDetail.preferredMaxLayoutWidth = 248;
-
-    NSStackView *copy = stack(@[self.connectionTitle, self.connectionDetail], NSUserInterfaceLayoutOrientationVertical, 4);
-    NSStackView *row = stack(@[self.connectionIcon, copy], NSUserInterfaceLayoutOrientationHorizontal, 8);
-    row.alignment = NSLayoutAttributeTop;
-    row.translatesAutoresizingMaskIntoConstraints = NO;
-    NSView *content = card.contentView;
-    [content addSubview:row];
+    NSStackView *copy = stack(@[self.connectionTitle, self.connectionDetail], NSUserInterfaceLayoutOrientationVertical, 3);
+    self.contextButton = [NSButton buttonWithTitle:@"" target:nil action:NULL];
+    self.contextButton.controlSize = NSControlSizeRegular;
+    self.contextButton.hidden = YES;
+    [self.contextButton setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                               forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *row = stack(@[self.connectionIcon, copy, self.contextButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
+    [copy setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     [NSLayoutConstraint activateConstraints:@[
-        [self.connectionTitle.widthAnchor constraintLessThanOrEqualToAnchor:copy.widthAnchor],
-        [self.connectionDetail.widthAnchor constraintLessThanOrEqualToAnchor:copy.widthAnchor],
-        [row.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:12],
-        [row.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-12],
-        [row.topAnchor constraintEqualToAnchor:content.topAnchor constant:12],
-        [row.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-12],
+        [self.connectionTitle.widthAnchor constraintEqualToAnchor:copy.widthAnchor],
+        [self.connectionDetail.widthAnchor constraintEqualToAnchor:copy.widthAnchor],
     ]];
-    return card;
+    return row;
 }
 
 - (void)updateDevice:(NSString *)text symbol:(NSString *)symbol connected:(BOOL)connected {
     if ([self.deviceLabel.stringValue isEqualToString:text] && self.deviceIcon.image) return;
     self.deviceLabel.stringValue = text;
-    setSymbol(self.deviceIcon, symbol, connected ? NSColor.systemGreenColor : NSColor.secondaryLabelColor);
+    setSymbol(self.deviceIcon, symbol, connected ? NSColor.controlAccentColor : NSColor.secondaryLabelColor);
 }
 
-- (void)updateConnection:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol {
-    if ([self.connectionTitle.stringValue isEqualToString:title] &&
+- (void)updateConnection:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol action:(PanelAction)action {
+    if ([self.connectionTitle.stringValue isEqualToString:title] && action == self.currentAction &&
         [self.connectionDetail.stringValue isEqualToString:detail] && self.connectionIcon.image) return;
+    self.currentAction = action;
+    self.contextButton.hidden = action == PanelActionNone;
+    self.contextButton.title = actionTitle(action);
+    self.contextButton.toolTip = action == PanelActionCheckLink ? @"開啟「系統設定 → 顯示器」，檢查鍵盤和滑鼠連結" : nil;
     self.connectionTitle.stringValue = title;
     self.connectionDetail.stringValue = detail;
     self.connectionDetail.hidden = detail.length == 0;
-    setSymbol(self.connectionIcon, symbol, NSColor.secondaryLabelColor);
-}
-
-- (void)updateWake:(NSString *)state {
-    self.wakeLabel.stringValue = state;
+    setSymbol(self.connectionIcon, symbol, NSColor.controlAccentColor);
 }
 
 - (void)beginKeyboardNavigation {
     [self endKeyboardNavigation];
     NSWindow *window = self.view.window;
     [window makeKeyWindow];
-    [window makeFirstResponder:self.modePicker.enabled ? self.modePicker : self.enrollButton];
+    [window makeFirstResponder:self.modePicker.enabled ? self.modePicker : self.moreButton];
     __weak ModePanel *weakPanel = self;
     self.tabMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event) {
         return [weakPanel moveFocusWithTab:event] ? nil : event;
@@ -211,12 +226,16 @@ static NSView *spacer(void) {
 - (BOOL)moveFocusWithTab:(NSEvent *)event {
     NSWindow *window = self.view.window;
     NSEventModifierFlags otherModifiers = NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption;
-    if (!window || (event.window && event.window != window) ||
-        event.keyCode != 48 || (event.modifierFlags & otherModifiers)) return NO;
+    if (!window || (event.window && event.window != window)) return NO;
+    if ((event.modifierFlags & (otherModifiers | NSEventModifierFlagShift)) == NSEventModifierFlagCommand &&
+        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"q"]) {
+        if (self.quitItem.enabled) [NSApp sendAction:self.quitItem.action to:self.quitItem.target from:self.quitItem];
+        return YES;
+    }
+    if (event.keyCode != 48 || (event.modifierFlags & otherModifiers)) return NO;
 
     BOOL backwards = (event.modifierFlags & NSEventModifierFlagShift) != 0;
-    NSArray<NSControl *> *controls = @[self.modePicker, self.displayButton, self.wakeButton, self.receiverButton,
-                                       self.reminderButton, self.enrollButton, self.quitButton];
+    NSArray<NSControl *> *controls = self.keyOrder;
     NSInteger count = (NSInteger)controls.count;
     NSResponder *responder = window.firstResponder;
     NSUInteger current = [responder isKindOfClass:NSControl.class]

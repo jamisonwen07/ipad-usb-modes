@@ -6,9 +6,9 @@ import AppKit
 final class DisplaySettingsController: NSWindowController {
     @objc(initWithSender:)
     init(sender: DisplaySender) {
-        let panel = NSHostingController(rootView: DisplaySettings(sender: sender))
+        let panel = NSHostingController(rootView: DisplaySettings(sender: sender, options: sender.options))
         let window = NSWindow(contentViewController: panel)
-        window.title = "OpenDisplay 設定"
+        window.title = "iPad USB 模式切換設定"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.center()
@@ -18,7 +18,7 @@ final class DisplaySettingsController: NSWindowController {
     required init?(coder: NSCoder) { nil }
 }
 
-private extension StreamQuality {
+extension StreamQuality {
     var chineseTitle: String {
         switch self {
         case .best: return "最佳畫質"
@@ -48,14 +48,15 @@ private extension DisplaySizeOutcome {
     }
 }
 
-private enum SettingsPage: String, CaseIterable {
+enum SettingsPage: String, CaseIterable {
     case display = "顯示器", quality = "畫質與效能", details = "連線資訊"
-    case automation = "自動化", shortcut = "快捷鍵", permissions = "系統權限", about = "關於"
+    case device = "裝置與 USB", automation = "自動化", shortcut = "快捷鍵", permissions = "系統權限", about = "關於"
     var icon: String {
         switch self {
         case .display: return "display.2"
         case .quality: return "slider.horizontal.3"
         case .details: return "waveform.path.ecg"
+        case .device: return "cable.connector"
         case .automation: return "bolt"
         case .shortcut: return "keyboard"
         case .permissions: return "lock.shield"
@@ -67,7 +68,7 @@ private enum SettingsPage: String, CaseIterable {
 struct DisplaySettings: View {
     @ObservedObject var sender: DisplaySender
     @Environment(\.openURL) private var openURL
-    @State private var page: SettingsPage = .display
+    @ObservedObject var options: DeviceOptions
     @State private var screens: [MacScreen] = []
     @State private var ipadBounds = CGRect.zero
 
@@ -83,23 +84,23 @@ struct DisplaySettings: View {
                 }.padding(.horizontal, 12).padding(.top, 16)
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(SettingsPage.allCases, id: \.self) { section in
-                        if section == .automation || section == .permissions { Divider().padding(7) }
-                        Button { page = section } label: {
+                        if section == .device || section == .permissions { Divider().padding(7) }
+                        Button { options.page = section } label: {
                             HStack(spacing: 9) {
                                 Image(systemName: section.icon).frame(width: 21)
-                                    .foregroundStyle(section == page ? Color.white : Color.accentColor)
-                                Text(section.rawValue).fontWeight(section == page ? .semibold : .regular)
+                                    .foregroundStyle(section == options.page ? Color.white : Color.accentColor)
+                                Text(section.rawValue).fontWeight(section == options.page ? .semibold : .regular)
                                 Spacer()
                             }
                             .padding(.horizontal, 10).frame(height: 34)
-                            .foregroundStyle(section == page ? Color.white : Color.primary)
-                            .background(section == page ? Color.accentColor : Color.clear,
+                            .foregroundStyle(section == options.page ? Color.white : Color.primary)
+                            .background(section == options.page ? Color.accentColor : Color.clear,
                                         in: RoundedRectangle(cornerRadius: 8))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(section.rawValue)
-                        .accessibilityAddTraits(section == page ? .isSelected : [])
+                        .accessibilityAddTraits(section == options.page ? .isSelected : [])
                     }
                 }.padding(10)
                 Spacer()
@@ -107,8 +108,9 @@ struct DisplaySettings: View {
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
-                    Circle().fill(sender.isStreaming ? Color.green : sender.needsAttention ? Color.orange : Color.secondary)
-                        .frame(width: 9, height: 9)
+                    Image(systemName: sender.needsAttention ? "exclamationmark.circle" :
+                          sender.isStreaming ? "checkmark.circle.fill" : "info.circle")
+                        .foregroundStyle(Color.accentColor).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(sender.phase == .idle ? sender.panelTitle : sender.statusTitle).font(.headline)
                         Text(sender.phase == .idle || sender.isWaiting ? sender.panelDetail : sender.statusDetail)
@@ -119,17 +121,18 @@ struct DisplaySettings: View {
                     }
                     Spacer(minLength: 6)
                     if sender.phase == .permission {
-                        Button("查看權限") { page = .permissions }
+                        Button("查看權限") { options.page = .permissions }
                     } else if sender.phase != .idle {
                         Button("重新連線") { sender.retry() }
                     }
                 }.padding(.horizontal, 20).frame(minHeight: 72)
                 Divider()
-                switch page {
+                switch options.page {
                 case .display: displayPage
                 case .quality: qualityPage
                 case .details: StreamDetails(sender: sender)
-                case .automation: AutomationSettings()
+                case .device: DeviceSettings(options: options)
+                case .automation: AutomationSettings(options: options)
                 case .shortcut: ShortcutSettings(shortcut: sender.shortcut)
                 case .permissions: permissionPage
                 case .about: aboutPage
@@ -246,7 +249,7 @@ struct DisplaySettings: View {
             }
             Spacer()
             if granted {
-                Label("已允許", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label("已允許", systemImage: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
             } else {
                 Button("允許…") {
                     request()

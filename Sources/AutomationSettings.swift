@@ -2,6 +2,7 @@ import SwiftUI
 import ServiceManagement
 
 struct AutomationSettings: View {
+    @ObservedObject var options: DeviceOptions
     @StateObject private var login = LoginSetting()
     @AppStorage("USBPlugAction") private var plug = PlugAction.last
     @AppStorage("ODRetryLimit") private var limit = 0
@@ -24,6 +25,15 @@ struct AutomationSettings: View {
                 Text(plug == .manual ? "下次接上或啟動時，會等你從選單列選擇模式。" :
                      "下次接上或啟動時生效。iPad 解鎖後才會連線，手動切換優先。")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Section("切換至延伸螢幕") {
+                Toggle("自動開啟 iPad 上的 OpenDisplay", isOn: Binding(
+                    get: { options.autoOpen }, set: { options.changeAutoOpen?($0) }))
+                    .disabled(!options.canConfigure)
+                Text("需要完整的 Xcode，以及已透過 USB 配對並啟用開發者模式的 iPad。")
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle("切換延伸螢幕時顯示提示", isOn: Binding(
+                    get: { options.reminders }, set: { options.changeReminders?($0) }))
             }
             Section("延伸螢幕連線失敗時") {
                 Picker("自動重試", selection: $limit) {

@@ -6,6 +6,7 @@ import Combine
 @MainActor
 @objc(USBDisplaySender)
 final class DisplaySender: NSObject, ObservableObject {
+    @objc let options = DeviceOptions()
     @objc let shortcut = ModeShortcut()
     @Published private(set) var panelTitle = "尚未連線"
     @Published private(set) var panelDetail = "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。"
@@ -62,6 +63,9 @@ final class DisplaySender: NSObject, ObservableObject {
     @objc var isWaiting: Bool { phase == .waiting }
     var canSelectMode: Bool { sender != nil || phase == .failed }
     @objc var isMirroring: Bool { mode == .mirror }
+    @objc var needsCapturePermission: Bool { phase == .permission }
+    @objc var needsMirrorSource: Bool { phase == .failed && sourceMissing }
+    @objc var isRecovering: Bool { phase == .reconnecting || phase == .recovering }
     @objc var needsAttention: Bool { [.failed, .paused, .permission].contains(phase) }
     @objc var statusTitle: String {
         switch phase {
@@ -80,18 +84,18 @@ final class DisplaySender: NSObject, ObservableObject {
     @objc var statusDetail: String {
         switch phase {
         case .idle: return "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。"
-        case .permission: return "請在「OpenDisplay 設定」中允許本 App 錄製螢幕。"
+        case .permission: return "允許後才能傳送畫面到 iPad。"
         case .waiting: return "保持 USB 連線，並讓 iPad 上的 OpenDisplay 留在前景。"
         case .preparing, .reconnecting, .recovering: return "請保持 iPad 解鎖並接著 USB。"
         case .streaming:
             guard let config = configuration else { return "" }
             let codec = config.codec == VideoStreamConfiguration.hevcCodec ? "HEVC" : "H.264"
-            return "USB · \(config.encodedSize.width) × \(config.encodedSize.height) · \(codec)"
-        case .paused: return "需要繼續時，請在「OpenDisplay 設定」中重新連線。"
+            return "\(config.encodedSize.width) × \(config.encodedSize.height) · \(codec) · \(quality.chineseTitle)"
+        case .paused: return "需要繼續時，請按「重新連線」。"
         case .failed:
             if sourceMissing { return "指定的螢幕已離線。請重新選擇鏡像來源。" }
             if retryCount > 0 { return "請確認 iPad 已開啟 OpenDisplay，或手動重新連線。" }
-            return "請確認螢幕錄製權限，在「OpenDisplay 設定」中重新連線。"
+            return "請確認螢幕錄製權限和 iPad 接收端後重試。"
         }
     }
 
@@ -212,7 +216,7 @@ final class DisplaySender: NSObject, ObservableObject {
         if phase == .paused { finish(.idle) }
     }
 
-    func retry() {
+    @objc func retry() {
         finish(.idle)
         onRetry?()
     }

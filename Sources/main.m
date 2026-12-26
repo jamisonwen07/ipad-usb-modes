@@ -23,9 +23,23 @@ static NSString *modeDescription(BOOL wantsDisplay) {
     return wantsDisplay ? @"延伸螢幕" : @"通用控制";
 }
 
-static NSImage *modeIcon(BOOL wantsDisplay) {
+static NSImage *modeIcon(BOOL wantsDisplay, BOOL attention) {
     NSString *symbol = wantsDisplay ? @"display" : @"cursorarrow";
-    NSImage *icon = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:modeDescription(wantsDisplay)];
+    NSImage *base = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
+    base.template = YES;
+    if (!attention) return base;
+    // Keep the selected mode visible under a monochrome, high contrast badge.
+    NSImage *badge = [NSImage imageWithSystemSymbolName:@"exclamationmark.circle.fill" accessibilityDescription:nil];
+    NSImage *icon = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:NO drawingHandler:^BOOL(NSRect bounds) {
+        [base drawInRect:NSMakeRect(0, 1, 16, 15)];
+        NSRect mark = NSMakeRect(NSMaxX(bounds) - 9, NSMaxY(bounds) - 9, 9, 9);
+        [NSGraphicsContext saveGraphicsState];
+        [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(mark, -1, -1)] addClip];
+        NSRectFillUsingOperation(bounds, NSCompositingOperationClear);
+        [NSGraphicsContext restoreGraphicsState];
+        [badge drawInRect:mark];
+        return YES;
+    }];
     icon.template = YES;
     return icon;
 }
@@ -218,6 +232,10 @@ static const char *describeState(GateState state) {
         controller.gate = Checking;
         [controller probe];
     };
+    self.displaySender.options.enroll = ^{ [weakSelf enroll:nil]; };
+    self.displaySender.options.configureWake = ^{ [weakSelf configureWake:nil]; };
+    self.displaySender.options.changeAutoOpen = ^(BOOL enabled) { [weakSelf setReceiverAutoOpen:enabled]; };
+    self.displaySender.options.changeReminders = ^(BOOL enabled) { [weakSelf setDisplayReminderSuppressed:!enabled]; };
     [self setupPanel];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(screensChanged:)
         name:NSApplicationDidChangeScreenParametersNotification object:nil];
@@ -260,16 +278,14 @@ static const char *describeState(GateState state) {
     self.modePanel.modePicker.action = @selector(selectPanelMode:);
     self.modePanel.displayButton.target = self;
     self.modePanel.displayButton.action = @selector(showDisplaySettings:);
-    self.modePanel.wakeButton.target = self;
-    self.modePanel.wakeButton.action = @selector(configureWake:);
-    self.modePanel.receiverButton.target = self;
-    self.modePanel.receiverButton.action = @selector(toggleReceiverAutoOpen:);
-    self.modePanel.reminderButton.target = self;
-    self.modePanel.reminderButton.action = @selector(toggleDisplayReminder:);
-    self.modePanel.enrollButton.target = self;
-    self.modePanel.enrollButton.action = @selector(enroll:);
-    self.modePanel.quitButton.target = NSApp;
-    self.modePanel.quitButton.action = @selector(terminate:);
+    self.modePanel.detailsButton.target = self;
+    self.modePanel.detailsButton.action = @selector(showDisplaySettings:);
+    self.modePanel.contextButton.target = self;
+    self.modePanel.contextButton.action = @selector(runPanelAction:);
+    self.modePanel.enrollItem.target = self;
+    self.modePanel.enrollItem.action = @selector(enroll:);
+    self.modePanel.quitItem.target = NSApp;
+    self.modePanel.quitItem.action = @selector(terminate:);
 }
 
 - (void)togglePanel:(id)sender {
@@ -355,17 +371,12 @@ static const char *describeState(GateState state) {
 
 - (void)setDisplayReminderSuppressed:(BOOL)suppressed {
     [NSUserDefaults.standardUserDefaults setBool:suppressed forKey:suppressDisplayPromptKey];
-    self.modePanel.reminderButton.state = suppressed ? NSControlStateValueOff : NSControlStateValueOn;
+    if (suppressed) [self dismissDisplayPrompt:nil];
+    [self updatePanelForDisplayMode:[self.mode isEqualToString:displayMode]];
 }
 
 - (void)saveDisplayPromptPreference:(NSButton *)sender {
     [self setDisplayReminderSuppressed:sender.state == NSControlStateValueOn];
-}
-
-- (void)toggleDisplayReminder:(NSButton *)sender {
-    BOOL suppressed = sender.state != NSControlStateValueOn;
-    [self setDisplayReminderSuppressed:suppressed];
-    if (suppressed) [self dismissDisplayPrompt:nil];
 }
 
 - (BOOL)receiverAutoOpenEnabled {
@@ -373,10 +384,11 @@ static const char *describeState(GateState state) {
             [NSUserDefaults.standardUserDefaults stringForKey:autoReceiverDeviceKey]];
 }
 
-- (void)toggleReceiverAutoOpen:(NSButton *)sender {
+- (void)setReceiverAutoOpen:(BOOL)enabled {
+    if (!self.canReadDevice || !self.identifier.length || self.waking || self.confirmingWake) return;
     [self cancelReceiverLaunch];
     NSUserDefaults *preferences = NSUserDefaults.standardUserDefaults;
-    if (sender.state == NSControlStateValueOn) {
+    if (enabled) {
         self.receiverDeveloperDirectory = OpenDisplayDeveloperDirectory();
         if (self.receiverDeveloperDirectory && self.identifier.length) {
             [preferences setObject:self.identifier forKey:autoReceiverDeviceKey];
@@ -390,6 +402,7 @@ static const char *describeState(GateState state) {
         [preferences removeObjectForKey:autoReceiverDeviceKey];
         self.receiverDeveloperDirectory = nil;
     }
+    [self updatePanelForDisplayMode:[self.mode isEqualToString:displayMode]];
     self.gate = Checking;
     [self probe];
 }
@@ -625,8 +638,23 @@ static const char *describeState(GateState state) {
 }
 
 - (void)showStatus:(NSString *)message detail:(NSString *)detail symbol:(NSString *)symbol {
+    [self showStatus:message detail:detail symbol:symbol action:PanelActionNone];
+}
+
+- (void)showStatus:(NSString *)message detail:(NSString *)detail symbol:(NSString *)symbol action:(PanelAction)action {
+    BOOL wantsDisplay = [self.mode isEqualToString:displayMode];
+    BOOL attention = [symbol isEqualToString:@"exclamationmark.circle"] || action == PanelActionEnroll ||
+        action == PanelActionDevice || self.displaySender.isRecovering;
+    NSString *mode = wantsDisplay && self.displaySender.isMirroring ? @"鏡像輸出" : modeDescription(wantsDisplay);
+    NSString *description = attention ? [mode stringByAppendingString:@"，需要處理"] : mode;
+    NSStatusBarButton *button = self.statusItem.button;
+    if (![button.image.accessibilityDescription isEqualToString:description]) {
+        button.image = modeIcon(wantsDisplay, attention);
+        button.image.accessibilityDescription = description;
+        [button setAccessibilityLabel:[NSString stringWithFormat:@"%@：%@", toolName, description]];
+    }
     [self.displaySender panelStatus:message detail:detail];
-    [self.modePanel updateConnection:message detail:detail symbol:symbol];
+    [self.modePanel updateConnection:message detail:detail symbol:symbol action:action];
     NSSize size = self.modePanel.view.fittingSize;
     if (!NSEqualSizes(self.popover.contentSize, size)) self.popover.contentSize = size;
     self.statusItem.button.toolTip = [NSString stringWithFormat:@"%@：%@", toolName, message];
@@ -646,19 +674,14 @@ static const char *describeState(GateState state) {
     }
     self.modePanel.modePicker.selectedSegment = wantsDisplay ? 0 : 1;
     self.modePanel.modePicker.enabled = self.canReadDevice && registered && !busy;
-    self.modePanel.wakeButton.enabled = self.canReadDevice && registered && !busy;
-    self.modePanel.wakeButton.title = self.verifiedTarget ? @"關閉" : @"測試並啟用…";
-    [self.modePanel.wakeButton setAccessibilityLabel:self.verifiedTarget ? @"關閉 USB 自動亮屏" : @"測試並啟用 USB 自動亮屏"];
-    self.modePanel.enrollButton.enabled = self.canReadDevice && !busy;
-    self.modePanel.receiverButton.enabled = self.canReadDevice && registered && !busy;
-    self.modePanel.receiverButton.state = [self receiverAutoOpenEnabled] ? NSControlStateValueOn : NSControlStateValueOff;
-    self.modePanel.reminderButton.state = [NSUserDefaults.standardUserDefaults boolForKey:suppressDisplayPromptKey]
-        ? NSControlStateValueOff : NSControlStateValueOn;
-
-    if (busy) [self.modePanel updateWake:@"正在驗證 USB 埠…"];
-    else if (self.verifiedTarget) [self.modePanel updateWake:@"已啟用"];
-    else if (self.wakeNeedsRevalidation) [self.modePanel updateWake:@"需重新驗證 USB 埠"];
-    else [self.modePanel updateWake:@"已關閉"];
+    self.modePanel.enrollItem.enabled = self.canReadDevice && !busy;
+    self.modePanel.quitItem.enabled = !busy;
+    NSString *wakeStatus = busy ? @"正在驗證 USB 埠…" : self.verifiedTarget ? @"已啟用" :
+        self.wakeNeedsRevalidation ? @"需重新驗證 USB 埠" : @"已關閉";
+    [self.displaySender.options updateWithRegistered:registered canEnroll:self.canReadDevice && !busy
+                                               wake:self.verifiedTarget != nil status:wakeStatus
+                                           autoOpen:[self receiverAutoOpenEnabled]
+                                          reminders:![NSUserDefaults.standardUserDefaults boolForKey:suppressDisplayPromptKey]];
 
     if (!self.canReadDevice) {
         [self.modePanel updateDevice:@"iPad 狀態無法讀取" symbol:@"exclamationmark.circle" connected:NO];
@@ -673,19 +696,52 @@ static const char *describeState(GateState state) {
                 [self.modePanel updateDevice:@"iPad 尚未接上 USB" symbol:@"cable.connector" connected:NO];
                 break;
             case Locked:
-                [self.modePanel updateDevice:@"已接 USB · iPad 已鎖定" symbol:@"lock" connected:NO];
+                [self.modePanel updateDevice:@"USB 已連接 · 已鎖定" symbol:@"lock" connected:NO];
                 break;
             case Unavailable:
                 [self.modePanel updateDevice:@"已接 USB · 狀態暫時讀不到" symbol:@"exclamationmark.circle" connected:NO];
                 break;
             case Eligible:
-                [self.modePanel updateDevice:@"已接 USB · iPad 已解鎖" symbol:@"checkmark.circle.fill" connected:YES];
+                [self.modePanel updateDevice:@"USB 已連接 · 已解鎖" symbol:@"cable.connector" connected:YES];
                 break;
         }
     }
 }
 
+- (void)runPanelAction:(id)sender {
+    switch (self.modePanel.currentAction) {
+        case PanelActionNone: return;
+        case PanelActionEnroll:
+            [self enroll:sender];
+            return;
+        case PanelActionPermissions:
+        case PanelActionChooseSource:
+        case PanelActionDevice:
+            [self showDisplaySettings:sender];
+            return;
+        case PanelActionCheckLink: {
+            [self.popover performClose:sender];
+            NSURL *url = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.Displays-Settings.extension"];
+            if (![NSWorkspace.sharedWorkspace openURL:url]) {
+                [self showMessage:@"請開啟「系統設定 → 顯示器」" detail:@"按「＋」，在「將鍵盤和滑鼠連結到」選擇 iPad。"];
+            }
+            return;
+        }
+        case PanelActionRetry:
+            if (![self.mode isEqual:displayMode] || self.gate != Eligible || self.waking || self.confirmingWake) return;
+            [self cancelReceiverLaunch];
+            self.receiverLaunchRequested = [self receiverAutoOpenEnabled];
+            [self.displaySender retry];
+            return;
+    }
+}
+
 - (void)showDisplaySettings:(id)sender {
+    USBDeviceOptions *options = self.displaySender.options;
+    if (sender == self.modePanel.detailsButton) [options showConnection];
+    else if (sender == self.modePanel.contextButton && self.modePanel.currentAction == PanelActionPermissions) [options showPermissions];
+    else if (sender == self.modePanel.contextButton && self.modePanel.currentAction == PanelActionDevice) [options showDevice];
+    else [options showDisplays];
     [self.popover performClose:sender];
     if (!self.displaySettings) {
         self.displaySettings = [[ODSettingsController alloc] initWithSender:self.displaySender];
@@ -761,13 +817,6 @@ static const char *describeState(GateState state) {
 
 - (void)applyMode {
     BOOL wantsDisplay = [self.mode isEqualToString:displayMode];
-    NSStatusBarButton *button = self.statusItem.button;
-    NSString *description = wantsDisplay && self.displaySender.isMirroring ? @"鏡像輸出" : modeDescription(wantsDisplay);
-    if (![button.image.accessibilityDescription isEqualToString:description]) {
-        button.image = modeIcon(wantsDisplay);
-        button.image.accessibilityDescription = description;
-        [button setAccessibilityLabel:[NSString stringWithFormat:@"%@：%@", toolName, description]];
-    }
     [self updatePanelForDisplayMode:wantsDisplay];
     if (!self.canReadDevice || !self.identifier.length) [self.displaySender stop];
     if (!self.canReadDevice) {
@@ -775,7 +824,7 @@ static const char *describeState(GateState state) {
         return;
     }
     if (!self.identifier.length) {
-        [self showStatus:@"先登錄 iPad" detail:@"接上並解鎖一台信任這部 Mac 的 iPad，再選擇「登錄 iPad…」。" symbol:@"ipad"];
+        [self showStatus:@"先登錄 iPad" detail:@"接上並解鎖已信任的 iPad。" symbol:@"ipad" action:PanelActionEnroll];
         return;
     }
     if (self.automation.deferred) {
@@ -795,7 +844,7 @@ static const char *describeState(GateState state) {
                              [self applyControl:eligible && !wantsDisplay];
     if (!preferenceApplied) {
         [self.displaySender stop];
-        [self showStatus:@"無法調整通用控制" detail:@"請在 Mac 的「系統設定 → 顯示器 → 進階⋯」確認通用控制設定。" symbol:@"exclamationmark.circle"];
+        [self showStatus:@"無法調整通用控制" detail:@"請在 Mac 的「系統設定 → 顯示器 → 進階⋯」確認通用控制設定。" symbol:@"exclamationmark.circle" action:PanelActionCheckLink];
     } else if (self.confirmingWake) {
         [self showStatus:@"正在驗證 iPad USB 埠" detail:@"請保持 iPad 接在目前的 USB 埠。" symbol:@"hourglass"];
     } else if (self.waking) {
@@ -806,7 +855,7 @@ static const char *describeState(GateState state) {
         } else if (!USBDeviceLocation(self.identifier)) {
             [self showStatus:@"接上 iPad" detail:@"請用支援資料傳輸的 USB 線接上已登錄的 iPad。" symbol:@"cable.connector"];
         } else if (self.wakeStatus) {
-            [self showStatus:self.wakeStatus detail:@"" symbol:@"ipad"];
+            [self showStatus:self.wakeStatus detail:@"" symbol:@"ipad" action:self.wakeNeedsRevalidation ? PanelActionDevice : PanelActionNone];
         } else if (self.gate == Unavailable) {
             [self showStatus:@"暫時無法讀取鎖定狀態" detail:@"請解鎖 iPad，並確認 iPad 已信任這部 Mac。" symbol:@"exclamationmark.circle"];
         } else {
@@ -814,7 +863,7 @@ static const char *describeState(GateState state) {
         }
     } else if (!wantsDisplay) {
         [self showStatus:@"通用控制已啟用" detail:self.fellBack ? @"延伸螢幕重試失敗，已切回通用控制。" :
-            @"由 macOS 負責重連。連上後，可從 Mac 螢幕邊緣將游標移到 iPad。" symbol:@"cursorarrow"];
+            @"鍵鼠連結由 macOS 管理。" symbol:@"cursorarrow" action:PanelActionCheckLink];
     } else {
         [self.displaySender ensureDevice:self.identifier];
         switch ([self.automation evaluate:self.displaySender]) {
@@ -852,8 +901,13 @@ static const char *describeState(GateState state) {
         }
     }
     if (!sender.isWaiting) {
-        [self showStatus:sender.statusTitle detail:sender.statusDetail
-                  symbol:sender.needsAttention ? @"exclamationmark.circle" : @"display"];
+        PanelAction action = PanelActionNone;
+        if (sender.needsCapturePermission) action = PanelActionPermissions;
+        else if (sender.needsMirrorSource) action = PanelActionChooseSource;
+        else if (sender.needsAttention || sender.isRecovering) action = PanelActionRetry;
+        NSString *symbol = sender.needsAttention ? @"exclamationmark.circle" :
+            sender.isStreaming ? @"checkmark.circle.fill" : @"hourglass";
+        [self showStatus:sender.statusTitle detail:sender.statusDetail symbol:symbol action:action];
         return;
     }
     if (self.receiverLaunchRequested) [self launchReceiver];
@@ -865,7 +919,8 @@ static const char *describeState(GateState state) {
     } else if (self.receiverConnectionDeadline) {
         [self showStatus:@"等待 iPad 回應" detail:@"請保持 iPad 解鎖並接著 USB。" symbol:@"hourglass"];
     } else {
-        [self showStatus:sender.statusTitle detail:self.receiverError ?: sender.statusDetail symbol:@"display"];
+        [self showStatus:sender.statusTitle detail:self.receiverError ?: sender.statusDetail
+                  symbol:self.receiverError ? @"exclamationmark.circle" : @"display" action:PanelActionRetry];
     }
 }
 

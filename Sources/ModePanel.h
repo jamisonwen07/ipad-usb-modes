@@ -1,18 +1,23 @@
 #import <AppKit/AppKit.h>
 
+typedef NS_ENUM(NSInteger, PanelAction) {
+    PanelActionNone, PanelActionEnroll, PanelActionPermissions, PanelActionRetry,
+    PanelActionCheckLink, PanelActionChooseSource, PanelActionDevice
+};
+
 @interface ModePanel : NSViewController
 @property (nonatomic, readonly) NSSegmentedControl *modePicker;
 @property (nonatomic, readonly) NSButton *displayButton;
-@property (nonatomic, readonly) NSButton *wakeButton;
-@property (nonatomic, readonly) NSButton *receiverButton;
-@property (nonatomic, readonly) NSButton *reminderButton;
-@property (nonatomic, readonly) NSButton *enrollButton;
-@property (nonatomic, readonly) NSButton *quitButton;
+@property (nonatomic, readonly) NSButton *detailsButton;
+@property (nonatomic, readonly) NSButton *contextButton;
+@property (nonatomic, readonly) NSPopUpButton *moreButton;
+@property (nonatomic, readonly) NSMenuItem *enrollItem;
+@property (nonatomic, readonly) NSMenuItem *quitItem;
+@property (nonatomic, readonly) PanelAction currentAction;
 
 - (instancetype)initWithAppTitle:(NSString *)title;
 - (void)updateDevice:(NSString *)text symbol:(NSString *)symbol connected:(BOOL)connected;
-- (void)updateConnection:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol;
-- (void)updateWake:(NSString *)state;
+- (void)updateConnection:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol action:(PanelAction)action;
 - (void)beginKeyboardNavigation;
 - (void)endKeyboardNavigation;
 @end
