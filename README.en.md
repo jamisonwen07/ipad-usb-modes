@@ -6,7 +6,7 @@
 
 Use a USB-connected iPad as an extra Mac display, or use the Mac keyboard and mouse with iPad apps via Universal Control. Switch modes from the menu bar. The icon shows the selected mode. The app waits for the registered iPad to be unlocked before connecting.
 
-**v0.4.0** includes the Mac sender from [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1). Install just one app on the Mac and the official [OpenDisplay receiver](https://apps.apple.com/app/id6780264891) on the iPad.
+**v0.4.1** includes the Mac sender from [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1). Install just one app on the Mac and the official [OpenDisplay receiver](https://apps.apple.com/app/id6780264891) on the iPad.
 
 ## Change language
 
@@ -23,13 +23,13 @@ Open **Settings… → General → Language**. **Follow System** is the default.
 | Russian | Русский |
 | French | Français |
 
-**Spanish, Russian and French** are available on the `main` branch. To use them, [build the app from the current source](BUILD-PUBLIC.md). The v0.4.0 download below includes the original five languages.
+v0.4.1 adds **Spanish, Russian and French**. All eight languages are included in the app and work offline.
 
-Switching languages updates the Mac menu, settings, connection status, prompts and diagnostic labels immediately. Your current session stays connected. The selection is saved locally and works offline. macOS manages system dialogs, and the iPad receiver controls its own language.
+Switching languages updates the Mac menu, settings, connection status, prompts and diagnostic labels immediately. Your current session stays connected. The selection is saved locally. macOS manages system dialogs, and the iPad receiver controls its own language.
 
 ## Install or upgrade
 
-[Download the v0.4.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-universal.dmg) · [Matching source and build instructions](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/SHA256SUMS.txt)
+[Download the v0.4.1 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-universal.dmg) · [Matching source and build instructions](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/SHA256SUMS.txt)
 
 The public preview uses ad hoc signing and has no Apple notarization. macOS may restrict launch or ask for permission again after an update. If you use a personal build, keep using the same signing identity for updates. See [Apple’s instructions for opening apps](https://support.apple.com/en-us/102445).
 

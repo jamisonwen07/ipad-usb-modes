@@ -6,24 +6,24 @@
 
 iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接且已信任這部 Mac 的 iPad，在 OpenDisplay 延伸螢幕與 Apple 通用控制之間切換。選單列圖示會顯示目前選取的模式。iPad 解鎖後，小工具才會準備所選模式的連線。
 
-**v0.4.0** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定支援繁體中文、簡體中文、英文、日文、韓文。iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
+**v0.4.1** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定支援八種語言。iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
 
 ## 切換語言
 
 點選選單列的 **設定… → 一般 → 語言**。預設為「跟隨系統」，不支援的系統語言會顯示英文。也可直接依語言原名選擇 **繁體中文、简体中文、English、日本語、한국어、Español、Русский、Français**。
 
-**西班牙文、俄文與法文**已加入 `main` 分支。若要使用這三種語言，請從目前的原始碼[建置 App](BUILD-PUBLIC.md)。下方的 v0.4.0 安裝包仍提供原有五種語言。
+v0.4.1 新增**西班牙文、俄文與法文**，原有的繁體中文、簡體中文、英文、日文和韓文也都保留。八種語言均已內建，無須另外下載。
 
 切換後立即更新 Mac 上的選單、設定、連線狀態、提示與診斷文字，保留目前串流、裝置登錄與快捷鍵。語言選擇會儲存在本機，離線也能使用。macOS 系統對話框和 iPad 接收端各自決定語言。
 
 ## 安裝與升級
 
-[下載 v0.4.0 公開測試版 DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-universal.dmg) · [完整原始碼與公開版建置步驟](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/SHA256SUMS.txt)
+[下載 v0.4.1 公開測試版 DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-universal.dmg) · [完整原始碼與公開版建置步驟](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/SHA256SUMS.txt)
 
 公開測試版採用臨時簽署，未經 Apple 公證。macOS 可能限制開啟或在更新後再次要求授權。若目前使用自行固定簽署的版本，請沿用原簽署身分更新，以保留已有的錄製授權。 [Apple 的開啟 App 說明](https://support.apple.com/zh-tw/102445)
 
 1. 結束舊版小工具。如果 Mac 已經開啟獨立版 OpenDisplay，請先結束它，以免兩個傳送端同時嘗試連上同一台 iPad。新版不會控制或移除獨立版。
-2. 打開 `iPad-USB-Mode-Switch-v0.4.0-public-universal.dmg`，把 **iPad USB 模式切換.app** 放回原安裝位置（預設為使用者的「應用程式」資料夾），再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
+2. 打開 `iPad-USB-Mode-Switch-v0.4.1-public-universal.dmg`，把 **iPad USB 模式切換.app** 放回原安裝位置（預設為使用者的「應用程式」資料夾），再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
 3. 在選單列選 **設定… → 系統權限**。若螢幕錄製已允許，就不必調整。首次安裝或更換簽署身分後若尚未授權，請按 **螢幕錄製 → 允許…**。請授權「iPad USB 模式切換」本身。若系統要求重新開啟，請結束後再啟動。只有要從 iPad 觸控操作延伸桌面時，才需要授予 **輔助使用**。
 4. 用資料線連接 iPad，信任 Mac 並解鎖。首次使用請選 **更多操作（⋯）→ 登錄 iPad…**，再選 **延伸螢幕**，讓 iPad 上的 OpenDisplay 保持在前景。一般使用不需要 Xcode。
 
@@ -36,7 +36,7 @@ iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接�
 | iPad 通用控制 | iPadOS 15.4 或更新版本，Mac 和 iPad 均需符合 Apple 列出的機型與接續互通條件。 [Apple 通用控制需求](https://support.apple.com/zh-tw/102459) |
 | v0.1.3 實機紀錄 | Mac mini（Apple M4）、macOS 27.3.1、iPad（第 6 代）、iPadOS 17.7.12。已用 USB 實測解鎖後自動開啟 OpenDisplay、延伸桌面、通用控制與 USB 亮屏。自動開啟測試使用 Xcode 27.3。 |
 
-v0.4.0 沿用 v0.3.2 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
+v0.4.1 沿用 v0.4.0 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
 
 ## 從原始碼建置
 
@@ -69,7 +69,7 @@ v0.4.0 沿用 v0.3.2 的內建傳送端與偏好設定。登入啟動、全域�
 
 執行期間，小工具會依照已登錄 iPad 的連線與解鎖狀態，管理這部 Mac 的通用控制開關。這項設定會影響目前使用者的通用控制，也會影響其他鄰近裝置。選擇 **更多操作（⋯）→ 結束 iPad USB 模式切換** 時會還原先前設定。若強制結束後發現通用控制仍關閉，可到 **系統設定 → 顯示器 → 進階⋯** 重新開啟。
 
-### v0.4.0 的設定
+### v0.4.1 的設定
 
 - **一般**　選擇語言，並確認「跟隨系統」實際使用的語言。
 - **顯示器**　連線後選擇相鄰的 Mac 螢幕，再點左方、右方、上方或下方。被占用的方向會停用。在同一頁可以還原上次移動，或按「排列顯示器…」到系統設定微調。切到鏡像前，可先選擇鏡像來源。預設使用主要顯示器，指定的顯示器若離線，請重新選擇來源。
