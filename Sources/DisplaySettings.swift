@@ -8,51 +8,57 @@ final class DisplaySettingsController: NSWindowController {
     init(sender: DisplaySender) {
         let panel = NSHostingController(rootView: DisplaySettings(sender: sender, options: sender.options))
         let window = NSWindow(contentViewController: panel)
-        window.title = "iPad USB 模式切換設定"
+        window.title = L("settings.title")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.center()
         super.init(window: window)
     }
 
+    @objc func refreshLanguage() { window?.title = L("settings.title") }
+
     required init?(coder: NSCoder) { nil }
 }
 
+@MainActor
 extension StreamQuality {
-    var chineseTitle: String {
+    var localizedTitle: String {
         switch self {
-        case .best: return "最佳畫質"
-        case .balanced: return "平衡"
-        case .fast: return "低延遲"
+        case .best: return L("quality.best")
+        case .balanced: return L("quality.balanced")
+        case .fast: return L("quality.fast")
         }
     }
     var hint: String {
         switch self {
-        case .best: return "保留較多畫面細節，適合閱讀文字。"
-        case .balanced: return "降低傳輸解析度，兼顧清晰度與流暢度。"
-        case .fast: return "優先縮短延遲，文字和圖像會稍微柔化。"
+        case .best: return L("quality.bestHint")
+        case .balanced: return L("quality.balancedHint")
+        case .fast: return L("quality.fastHint")
         }
     }
 }
 
+@MainActor
 private extension DisplaySizeOutcome {
-    var chineseTitle: String {
+    var localizedTitle: String {
         let name: String
         switch choice {
-        case .largerText: name = "較大文字"
-        case .default: name = "預設"
-        case .moreSpace: name = "更多空間"
-        case .native: name = "原生大小"
+        case .largerText: name = L("size.large")
+        case .default: name = L("size.default")
+        case .moreSpace: name = L("size.space")
+        case .native: name = L("size.native")
         }
-        return "\(name)（\(desktop.pointsWide) × \(desktop.pointsHigh)）"
+        return "\(name) (\(desktop.pointsWide) × \(desktop.pointsHigh))"
     }
 }
 
 enum SettingsPage: String, CaseIterable {
-    case display = "顯示器", quality = "畫質與效能", details = "連線資訊"
-    case device = "裝置與 USB", automation = "自動化", shortcut = "快捷鍵", permissions = "系統權限", about = "關於"
+    case general = "page.general"
+    case display = "page.display", quality = "page.quality", details = "page.details"
+    case device = "page.device", automation = "page.automation", shortcut = "page.shortcut", permissions = "page.permissions", about = "page.about"
     var icon: String {
         switch self {
+        case .general: return "globe"
         case .display: return "display.2"
         case .quality: return "slider.horizontal.3"
         case .details: return "waveform.path.ecg"
@@ -68,6 +74,7 @@ enum SettingsPage: String, CaseIterable {
 struct DisplaySettings: View {
     @ObservedObject var sender: DisplaySender
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var language = LanguageSettings.shared
     @ObservedObject var options: DeviceOptions
     @State private var screens: [MacScreen] = []
     @State private var ipadBounds = CGRect.zero
@@ -78,7 +85,7 @@ struct DisplaySettings: View {
                 HStack(spacing: 8) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 38, height: 38)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("iPad USB 模式切換").font(.headline)
+                        Text(L("app.name")).font(.headline)
                         Text("v" + appVersion).font(.caption).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 12).padding(.top, 16)
@@ -89,8 +96,9 @@ struct DisplaySettings: View {
                             HStack(spacing: 9) {
                                 Image(systemName: section.icon).frame(width: 21)
                                     .foregroundStyle(section == options.page ? Color.white : Color.accentColor)
-                                Text(section.rawValue).fontWeight(section == options.page ? .semibold : .regular)
-                                Spacer()
+                                Text(L(section.rawValue)).fontWeight(section == options.page ? .semibold : .regular)
+                                    .lineLimit(1).minimumScaleFactor(0.9)
+                                Spacer(minLength: 0)
                             }
                             .padding(.horizontal, 10).frame(height: 34)
                             .foregroundStyle(section == options.page ? Color.white : Color.primary)
@@ -99,12 +107,12 @@ struct DisplaySettings: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(section.rawValue)
+                        .accessibilityLabel(L(section.rawValue))
                         .accessibilityAddTraits(section == options.page ? .isSelected : [])
                     }
                 }.padding(10)
                 Spacer()
-            }.frame(width: 186).background(.regularMaterial)
+            }.frame(width: 222).background(.regularMaterial)
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
@@ -116,18 +124,19 @@ struct DisplaySettings: View {
                         Text(sender.phase == .idle || sender.isWaiting ? sender.panelDetail : sender.statusDetail)
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if sender.retryCount > 0 {
-                            Text("已自動重試 \(sender.retryCount) 次").font(.caption).foregroundStyle(.secondary)
+                            Text(L("retry.count", String(sender.retryCount))).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Spacer(minLength: 6)
                     if sender.phase == .permission {
-                        Button("查看權限") { options.page = .permissions }
+                        Button(L("permissions.view")) { options.page = .permissions }
                     } else if sender.phase != .idle {
-                        Button("重新連線") { sender.retry() }
+                        Button(L("action.retry")) { sender.retry() }
                     }
                 }.padding(.horizontal, 20).frame(minHeight: 72)
                 Divider()
                 switch options.page {
+                case .general: generalPage
                 case .display: displayPage
                 case .quality: qualityPage
                 case .details: StreamDetails(sender: sender)
@@ -139,7 +148,8 @@ struct DisplaySettings: View {
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 750, height: 574)
+        .frame(width: 824, height: 588)
+        .environment(\.locale, Locale(identifier: language.current.rawValue))
         .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
@@ -158,39 +168,64 @@ struct DisplaySettings: View {
         ipadBounds = sender.extendedDisplay.map { CGDisplayBounds($0.displayID) } ?? .zero
     }
 
+    private var generalPage: some View {
+        Form {
+            Section {
+                Picker(selection: Binding(get: { language.selection }, set: language.choose)) {
+                    ForEach(AppLanguage.allCases, id: \.self) { choice in
+                        Text(verbatim: choice.title).tag(choice)
+                    }
+                } label: {
+                    Label(L("language.label"), systemImage: "globe")
+                }
+                // AppKit caches the popup's selected title, including the translated system option.
+                .id(language.current)
+                .accessibilityIdentifier("app-language")
+                LabeledContent(L("language.current"), value: language.current.title)
+            } footer: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(L("language.note"))
+                    if language.selection == .system { Text(L("language.fallback")) }
+                }
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }.formStyle(.grouped)
+    }
+
     private var displayPage: some View {
         Form {
-            Section("顯示方式") {
-                Picker("桌面", selection: Binding(get: { sender.mode }, set: sender.selectMode)) {
-                    Text("延伸螢幕").tag(CaptureMode.extend)
-                    Text("鏡像輸出").tag(CaptureMode.mirror)
+            Section(L("display.mode")) {
+                Picker(L("display.desktop"), selection: Binding(get: { sender.mode }, set: sender.selectMode)) {
+                    Text(L("mode.extend")).tag(CaptureMode.extend)
+                    Text(L("mode.mirror")).tag(CaptureMode.mirror)
                 }.pickerStyle(.segmented).disabled(!sender.canSelectMode)
-                Picker("鏡像來源", selection: Binding(get: { sender.mirrorKey }, set: sender.selectSource)) {
-                    Text("主要顯示器").tag("")
+                Picker(L("display.source"), selection: Binding(get: { sender.mirrorKey }, set: sender.selectSource)) {
+                    Text(L("display.primary")).tag("")
                     ForEach(screens) { Text($0.name).tag($0.key) }
                     if !sender.mirrorKey.isEmpty && !screens.contains(where: { $0.key == sender.mirrorKey }) {
-                        Text("指定的顯示器已離線").tag(sender.mirrorKey)
+                        Text(L("display.offline")).tag(sender.mirrorKey)
                     }
                 }
                 if sender.isMirroring {
-                    Text("iPad 會顯示所選螢幕的內容。請切回延伸螢幕調整桌面大小或使用觸控。")
+                    Text(L("display.mirrorHint"))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 } else {
                     if sender.sizes.isEmpty {
-                        LabeledContent("桌面大小", value: "連線後可調整")
+                        LabeledContent(L("display.size"), value: L("display.afterConnect"))
                     } else {
-                        Picker("桌面大小", selection: Binding(get: { sender.displaySize }, set: sender.selectSize)) {
-                            ForEach(sender.sizes, id: \.choice) { Text($0.chineseTitle).tag($0.choice) }
+                        Picker(L("display.size"), selection: Binding(get: { sender.displaySize }, set: sender.selectSize)) {
+                            ForEach(sender.sizes, id: \.choice) { Text($0.localizedTitle).tag($0.choice) }
                         }
                     }
-                    LabeledContent("方向", value: "跟隨 iPad 旋轉")
+                    LabeledContent(L("display.orientation"), value: L("display.rotate"))
                 }
             }
             if !sender.isMirroring {
-                Section("螢幕位置") {
+                Section(L("display.placement")) {
                     PlacementSettings(sender: sender, screens: screens, size: ipadBounds)
-                    LabeledContent("手動調整") {
-                        Button("排列顯示器…") { openSettings("com.apple.Displays-Settings.extension") }
+                    LabeledContent(L("display.manual")) {
+                        Button(L("display.arrange")) { openSettings("com.apple.Displays-Settings.extension") }
                     }
                 }
             }
@@ -199,14 +234,14 @@ struct DisplaySettings: View {
 
     private var qualityPage: some View {
         Form {
-            Section("USB 串流") {
-                Picker("畫質", selection: Binding(get: { sender.quality }, set: sender.selectQuality)) {
-                    ForEach(StreamQuality.allCases, id: \.self) { Text($0.chineseTitle).tag($0) }
+            Section(L("quality.stream")) {
+                Picker(L("quality.label"), selection: Binding(get: { sender.quality }, set: sender.selectQuality)) {
+                    ForEach(StreamQuality.allCases, id: \.self) { Text($0.localizedTitle).tag($0) }
                 }.pickerStyle(.segmented)
                 Text(sender.quality.hint).foregroundStyle(.secondary)
-                LabeledContent("擷取比例", value: "\(Int(sender.quality.scale * 100))%")
-                LabeledContent("預設目標位元率", value: "\(sender.quality.bitrate / 1_000_000) Mbps")
-                Text("變更畫質會重新建立串流。實際解析度與編碼依裝置能力調整。")
+                LabeledContent(L("quality.scale"), value: "\(Int(sender.quality.scale * 100))%")
+                LabeledContent(L("quality.bitrate"), value: "\(sender.quality.bitrate / 1_000_000) Mbps")
+                Text(L("quality.note"))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }.formStyle(.grouped)
@@ -214,11 +249,11 @@ struct DisplaySettings: View {
 
     private var permissionPage: some View {
         Form {
-            Section("系統權限") {
-                permission("螢幕錄製", help: "傳送畫面到 iPad 時需要。", granted: sender.canCapture) {
+            Section(L("page.permissions")) {
+                permission(L("permissions.record"), help: L("permissions.recordHint"), granted: sender.canCapture) {
                     if !CGRequestScreenCaptureAccess() { openPrivacy("ScreenCapture") }
                 }
-                permission("輔助使用", help: "選用。讓 iPad 觸控操作延伸桌面。", granted: sender.canTouch) {
+                permission(L("permissions.access"), help: L("permissions.accessHint"), granted: sender.canTouch) {
                     if !InputInjector.ensureAccessibilityPermission() { openPrivacy("Accessibility") }
                 }
             }
@@ -229,9 +264,9 @@ struct DisplaySettings: View {
         VStack(spacing: 10) {
             Spacer()
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 92, height: 92)
-            Text("iPad USB 模式切換").font(.title.bold())
-            Text("版本 " + appVersion + " · 內建 OpenDisplay 1.37.1").foregroundStyle(.secondary)
-            Button("授權資訊…") {
+            Text(L("app.name")).font(.title.bold())
+            Text(L("about.version", appVersion)).foregroundStyle(.secondary)
+            Button(L("about.licenses")) {
                 if let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt") {
                     NSWorkspace.shared.open(url)
                 }
@@ -249,12 +284,12 @@ struct DisplaySettings: View {
             }
             Spacer()
             if granted {
-                Label("已允許", systemImage: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                Label(L("permissions.granted"), systemImage: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
             } else {
-                Button("允許…") {
+                Button(L("permissions.allow")) {
                     request()
                     sender.refreshPermissions()
-                }.accessibilityLabel("允許" + name)
+                }.accessibilityLabel(L("permissions.allowNamed", name))
             }
         }
     }

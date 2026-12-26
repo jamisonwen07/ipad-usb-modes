@@ -19,6 +19,7 @@ trap cleanup EXIT
 mkdir -p "$candidate/Contents/MacOS" "$candidate/Contents/Resources"
 cp Info.plist "$candidate/Contents/"
 cp Resources/AppIcon.icns LICENSE LICENSE-MIT ThirdPartyNotices.txt "$candidate/Contents/Resources/"
+cp -R Resources/*.lproj "$candidate/Contents/Resources/"
 cp "$executable" "$candidate/Contents/MacOS/iPad USB Modes"
 ./Scripts/signing.sh sign "$candidate"
 if [[ -e "$installed" || -L "$installed" ]]; then

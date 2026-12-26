@@ -1,13 +1,14 @@
 # OpenDisplay 維護
 
-上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.3.2 使用 v1.37.1，對應協定版本 3。
+上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.4.0 使用 v1.37.1，對應協定版本 3。
 
 | 位置 | 作用 |
 | --- | --- |
 | `Upstream/opendisplay/` | 獨立完整 Git 倉庫，包含所有平台、標籤與歷史。由本專案的 .gitignore 排除，無須跟著 App 出貨。 |
 | `Vendor/OpenDisplay/Mac`、`Shared` | 本專案實際編譯的傳送端原始碼。隨專案納入版本控制，不依賴上游倉庫存在。 |
 | `Sources/DisplaySender.swift` | Objective-C 與 Swift 的連線橋接，管理已登錄裝置、設定與狀態。 |
-| `Sources/DisplaySettings.swift` | 繁體中文設定、權限和顯示器控制。 |
+| `Sources/DisplaySettings.swift` | 五語設定、權限和顯示器控制。 |
+| `Sources/Localization.swift`、`Resources/*.lproj` | 選單與串流介面共用的語系資源。調整狀態文字後執行 `make check-localizations`。 |
 | `Sources/SenderLog.swift` | 以系統私密除錯訊息取代上游文字日誌。 |
 
 ## 手動檢查

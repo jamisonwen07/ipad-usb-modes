@@ -10,6 +10,27 @@ struct SenderTests {
             try await loopback(port)
             return
         }
+        let locales: [String: AppLanguage] = [
+            "zh-Hant-TW": .traditional, "zh-HK": .traditional, "zh-CN": .simplified,
+            "zh-Hans-SG": .simplified, "ja-JP": .japanese, "ko-KR": .korean,
+            "en-GB": .english, "fr-FR": .english
+        ]
+        for (id, expected) in locales { precondition(AppLanguage.system.resolved(for: id) == expected) }
+        let suite = "tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("invalid", forKey: "AppLanguage")
+        let languages = LanguageSettings(defaults: defaults)
+        precondition(languages.selection == .system)
+        var titles = Set<String>()
+        for language in AppLanguage.allCases where language != .system {
+            languages.choose(language)
+            let loaded = LanguageSettings(defaults: defaults)
+            precondition(loaded.current == language && loaded.selection == language)
+            titles.insert(loaded.text("mode.extend"))
+        }
+        precondition(titles.count == 5 && titles.contains("Extend Display"))
+        print("Language resolution, persistence and bundle loading passed.")
         let records: [[String: Any]] = [
             ["DeviceID": 1, "SerialNumber": "ab12", "ConnectionType": "Network"],
             ["DeviceID": 2, "SerialNumber": "another", "ConnectionType": "USB"],
@@ -122,7 +143,20 @@ struct SenderTests {
         precondition(model.phase == .preparing && !model.isStreaming && model.sizes.count == 4)
         let config = try VideoStreamConfiguration.make(source: info.facts.pixels, quality: .best)
         first.onStreamEvent?(.streaming(config))
-        precondition(model.isStreaming && model.statusDetail.contains("2048") && model.statusDetail.contains(model.quality.chineseTitle))
+        precondition(model.isStreaming && model.statusDetail.contains("2048") && model.statusDetail.contains(model.quality.localizedTitle))
+        let previous = LanguageSettings.shared.selection
+        let started = model.metrics.started
+        var translated = Set<String>()
+        for language in AppLanguage.allCases {
+            LanguageSettings.shared.choose(language)
+            translated.insert(model.statusTitle)
+            precondition(model.isStreaming && model.metrics.started == started && model.metrics.reconnects == 0)
+            precondition(model.statusDetail.contains(model.quality.localizedTitle))
+            precondition(L("layout.moved", "Screen A", Placement.left.title).contains("Screen A"))
+        }
+        precondition(translated.count == 5)
+        LanguageSettings.shared.choose(previous)
+        print("Live language switches preserved the active sender.")
         first.onStreamEvent?(.reconnecting)
         precondition(!model.isStreaming && model.metrics.reconnects == 1)
         first.onStreamEvent?(.streaming(config))

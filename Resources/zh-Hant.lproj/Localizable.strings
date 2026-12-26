@@ -1,0 +1,285 @@
+/* about */
+"about.licenses" = "授權資訊…";
+"about.version" = "版本 %@ · 內建 OpenDisplay 1.37.1";
+
+/* action */
+"action.cancel" = "取消";
+"action.checkLink" = "檢查連結";
+"action.enroll" = "登錄 iPad…";
+"action.off" = "關閉";
+"action.ok" = "好";
+"action.permissions" = "前往授權";
+"action.retry" = "重新連線";
+"action.source" = "選擇來源";
+"action.usb" = "USB 設定";
+
+/* app */
+"app.name" = "iPad USB 模式切換";
+"app.status" = "%@：%@";
+
+/* automation */
+"automation.extend" = "切換至延伸螢幕";
+"automation.open" = "自動開啟 iPad 上的 OpenDisplay";
+"automation.remind" = "切換延伸螢幕時顯示提示";
+"automation.requirements" = "需要完整的 Xcode，以及已透過 USB 配對並啟用開發者模式的 iPad。";
+
+/* control */
+"control.check" = "請在 Mac 的「系統設定 → 顯示器 → 進階⋯」確認通用控制設定。";
+"control.choose" = "按「＋」，在「將鍵盤和滑鼠連結到」選擇 iPad。";
+"control.enabled" = "通用控制已啟用";
+"control.failed" = "無法調整通用控制";
+"control.fallback" = "延伸螢幕重試失敗，已切回通用控制。";
+"control.managed" = "鍵鼠連結由 macOS 管理。";
+"control.open" = "請開啟「系統設定 → 顯示器」";
+
+/* device */
+"device.hint" = "要登錄或更換裝置，請只接上一台已信任這部 Mac 的 iPad，並先解鎖。";
+"device.locked" = "USB 已連接 · 已鎖定";
+"device.missing" = "iPad 尚未接上 USB";
+"device.reading" = "正在讀取 USB 狀態";
+"device.registered" = "已登錄 iPad";
+"device.trusted" = "已信任的裝置";
+"device.unknown" = "已接 USB · 狀態暫時讀不到";
+"device.unlocked" = "USB 已連接 · 已解鎖";
+"device.unreadable" = "iPad 狀態無法讀取";
+"device.unregistered" = "尚未登錄 iPad";
+
+/* display */
+"display.afterConnect" = "連線後可調整";
+"display.arrange" = "排列顯示器…";
+"display.desktop" = "桌面";
+"display.manual" = "手動調整";
+"display.mirrorHint" = "iPad 會顯示所選螢幕的內容。請切回延伸螢幕調整桌面大小或使用觸控。";
+"display.mode" = "顯示方式";
+"display.offline" = "指定的顯示器已離線";
+"display.orientation" = "方向";
+"display.placement" = "螢幕位置";
+"display.primary" = "主要顯示器";
+"display.rotate" = "跟隨 iPad 旋轉";
+"display.size" = "桌面大小";
+"display.source" = "鏡像來源";
+
+/* language */
+"language.current" = "目前語言";
+"language.fallback" = "若不支援系統語言，會使用英文。";
+"language.label" = "語言";
+"language.note" = "變更會立即套用到這台 Mac，連線不會中斷。iPad 端的語言由 OpenDisplay 決定。";
+"language.system" = "跟隨系統";
+
+/* layout */
+"layout.above" = "上方";
+"layout.anchor" = "相鄰螢幕";
+"layout.below" = "下方";
+"layout.blocked" = "這個方向已被其他螢幕占用，請選擇另一側。";
+"layout.failed" = "macOS 無法套用這個位置，請開啟「排列顯示器」確認。";
+"layout.hint" = "連接延伸螢幕後，可將 iPad 移到指定螢幕的左、右、上、下方。";
+"layout.left" = "左方";
+"layout.map" = "目前的顯示器排列";
+"layout.missing" = "請先連接延伸螢幕，並確認相鄰螢幕仍在線上。";
+"layout.move" = "將 iPad 移到";
+"layout.moveHint" = "移到%1$@%2$@";
+"layout.moved" = "iPad 已移到「%1$@」%2$@。";
+"layout.occupied" = "這個方向有其他顯示器";
+"layout.restored" = "已還原原本的螢幕位置。";
+"layout.right" = "右方";
+"layout.undo" = "還原上次位置";
+"layout.undoError" = "目前無法還原，請確認螢幕排列。";
+
+/* login */
+"login.approve" = "請在系統設定允許登入時開啟。";
+"login.error" = "無法變更登入項目。請確認已安裝 App，並檢查系統設定中的登入項目。";
+"login.open" = "開啟登入項目…";
+"login.startup" = "啟動";
+"login.toggle" = "登入 Mac 時自動啟動";
+
+/* mode */
+"mode.control" = "通用控制";
+"mode.extend" = "延伸螢幕";
+"mode.mirror" = "鏡像輸出";
+
+/* page */
+"page.about" = "關於";
+"page.automation" = "自動化";
+"page.details" = "連線資訊";
+"page.device" = "裝置與 USB";
+"page.display" = "顯示器";
+"page.general" = "一般";
+"page.permissions" = "系統權限";
+"page.quality" = "畫質與效能";
+"page.shortcut" = "快捷鍵";
+
+/* panel */
+"panel.attention" = "%@，需要處理";
+"panel.checking" = "正在檢查 iPad";
+"panel.controlHint" = "用 Mac 的鍵盤與滑鼠操作 iPad";
+"panel.detailsHint" = "查看即時影格率、傳輸量和連線時間";
+"panel.extendHint" = "透過 OpenDisplay 將 iPad 當成延伸螢幕";
+"panel.linkHint" = "開啟「系統設定 → 顯示器」，檢查鍵盤和滑鼠連結";
+"panel.mode" = "iPad 使用模式";
+"panel.more" = "更多操作";
+"panel.quit" = "結束 iPad USB 模式切換";
+"panel.reading" = "正在讀取 iPad 狀態";
+"panel.settings" = "設定…";
+"panel.settingsHint" = "調整語言、顯示器、裝置與 USB、自動化、快捷鍵和權限";
+
+/* permissions */
+"permissions.access" = "輔助使用";
+"permissions.accessHint" = "選用。讓 iPad 觸控操作延伸桌面。";
+"permissions.allow" = "允許…";
+"permissions.allowNamed" = "允許%@";
+"permissions.granted" = "已允許";
+"permissions.record" = "螢幕錄製";
+"permissions.recordHint" = "傳送畫面到 iPad 時需要。";
+"permissions.view" = "查看權限";
+
+/* plug */
+"plug.label" = "接上已登錄的 iPad 時";
+"plug.last" = "沿用上次模式";
+"plug.manual" = "不動作，等我選擇";
+"plug.note" = "下次接上或啟動時生效。iPad 解鎖後才會連線，手動切換優先。";
+"plug.wait" = "下次接上或啟動時，會等你從選單列選擇模式。";
+
+/* quality */
+"quality.balanced" = "平衡";
+"quality.balancedHint" = "降低傳輸解析度，兼顧清晰度與流暢度。";
+"quality.best" = "最佳畫質";
+"quality.bestHint" = "保留較多畫面細節，適合閱讀文字。";
+"quality.bitrate" = "預設目標位元率";
+"quality.fast" = "低延遲";
+"quality.fastHint" = "優先縮短延遲，文字和圖像會稍微柔化。";
+"quality.label" = "畫質";
+"quality.note" = "變更畫質會重新建立串流。實際解析度與編碼依裝置能力調整。";
+"quality.scale" = "擷取比例";
+"quality.stream" = "USB 串流";
+
+/* receiver */
+"receiver.check" = "請在 iPad 確認 OpenDisplay 已開啟，並保持 USB 線接著。";
+"receiver.install" = "請確認 iPad 已安裝 OpenDisplay，或在 iPad 上手動開啟。";
+"receiver.launchFailed" = "Xcode 無法啟動 iPad 上的 App，請在 iPad 上手動開啟。";
+"receiver.launching" = "正在開啟 iPad 上的 OpenDisplay";
+"receiver.noXcode" = "找不到 Xcode。請先在 iPad 手動開啟 OpenDisplay。";
+"receiver.pair" = "請手動開啟 App，或確認 iPad 已解鎖、透過 USB 配對並開啟開發者模式。";
+"receiver.waiting" = "等待 iPad 回應";
+
+/* reminder */
+"reminder.done" = "知道了";
+"reminder.hint" = "解鎖 iPad 並保持 USB 連線。開啟 OpenDisplay 後，延伸桌面會自動連上。";
+"reminder.suppress" = "未來不再提示";
+
+/* retry */
+"retry.count" = "已自動重試 %@ 次";
+"retry.failure" = "延伸螢幕連線失敗時";
+"retry.fallback" = "重試用盡後切回通用控制";
+"retry.interval" = "重試間隔";
+"retry.limit" = "自動重試";
+"retry.note" = "先讓 OpenDisplay 自行恢復。連線失敗或等候超過 35 秒才開始計時。鎖定、缺少權限或手動停止分享時不重試。";
+"retry.seconds" = "%@ 秒";
+"retry.times" = "%@ 次";
+
+/* settings */
+"settings.title" = "iPad USB 模式切換設定";
+
+/* setup */
+"setup.connect" = "請接上一台已信任的 iPad";
+"setup.enroll" = "登錄 iPad";
+"setup.hint" = "請用 USB 接上一台已信任的 iPad，並先解鎖。登錄後可在 Mac 選單列切換模式。USB 自動亮屏預設關閉。";
+"setup.later" = "稍後";
+"setup.onlyOne" = "請解鎖 iPad，並確認目前只有這一台 iPad 透過 USB 接到 Mac。";
+"setup.title" = "設定 iPad USB 模式切換";
+
+/* shortcut */
+"shortcut.conflict" = "無法使用 %@，可能與其他 App 衝突。請選擇另一組。";
+"shortcut.error" = "無法註冊全域快捷鍵，請重啟 App。";
+"shortcut.global" = "全域快捷鍵";
+"shortcut.note" = "在任何 App 按下 Control、Option、Command 和所選字母，就能切換模式。僅註冊選定的組合鍵，不需要輸入監控權限。";
+"shortcut.toggle" = "切換延伸螢幕與通用控制";
+
+/* size */
+"size.default" = "預設";
+"size.large" = "較大文字";
+"size.native" = "原生大小";
+"size.space" = "更多空間";
+
+/* status */
+"status.cable" = "請用支援資料傳輸的 USB 線接上已登錄的 iPad。";
+"status.choose" = "等待選擇模式";
+"status.connect" = "接上 iPad";
+"status.enroll" = "先登錄 iPad";
+"status.enrollHint" = "接上並解鎖已信任的 iPad。";
+"status.extended" = "延伸螢幕已連接";
+"status.failed" = "無法傳送畫面";
+"status.failedHint" = "請確認螢幕錄製權限和 iPad 接收端後重試。";
+"status.idle" = "尚未連線";
+"status.idleHint" = "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。";
+"status.keepUnlocked" = "請保持 iPad 解鎖並接著 USB。";
+"status.manual" = "已設定為插入 USB 時不自動切換。";
+"status.mirror" = "正在鏡像輸出";
+"status.open" = "在 iPad 上開啟 OpenDisplay";
+"status.openHint" = "保持 USB 連線，並讓 iPad 上的 OpenDisplay 留在前景。";
+"status.paused" = "已停止螢幕分享";
+"status.permission" = "需要螢幕錄製權限";
+"status.permissionHint" = "允許後才能傳送畫面到 iPad。";
+"status.preparing" = "正在建立延伸桌面";
+"status.preparingMirror" = "正在準備鏡像輸出";
+"status.reconnecting" = "USB 連線中斷，正在重連";
+"status.recovering" = "正在恢復螢幕擷取";
+"status.resume" = "需要繼續時，請按「重新連線」。";
+"status.retryHint" = "請確認 iPad 已開啟 OpenDisplay，或手動重新連線。";
+"status.sourceMissing" = "指定的螢幕已離線。請重新選擇鏡像來源。";
+"status.trust" = "請解鎖 iPad，並確認 iPad 已信任這部 Mac。";
+"status.unknown" = "暫時無法讀取鎖定狀態";
+"status.unlock" = "解鎖 iPad";
+"status.unlockHint" = "解鎖後會繼續處理已選取的模式。";
+"status.unreadable" = "無法讀取 iPad";
+"status.unsupported" = "這個 macOS 版本暫時無法辨識 iPad 狀態。";
+
+/* stream */
+"stream.codec" = "影像編碼";
+"stream.copied" = "已複製";
+"stream.copy" = "複製診斷資訊";
+"stream.duration" = "連線時間";
+"stream.fps" = "實際送出影格率";
+"stream.limit" = "串流上限";
+"stream.note" = "FPS 是 Mac 每秒送出的影格數。畫面靜止時會降低，暫無樣本時顯示「—」。";
+"stream.rate" = "實際傳輸量";
+"stream.reconnects" = "串流重連次數";
+"stream.resolution" = "傳輸解析度";
+"stream.session" = "本次連線";
+"stream.size" = "%@ × %@ 點";
+"stream.status" = "狀態";
+"stream.transport" = "連線方式";
+
+/* wake */
+"wake.changed" = "iPad 已換 USB 埠，請重新測試亮屏";
+"wake.checkHub" = "請確認已安裝 uhubctl、iPad 已接上 USB，而且這個集線器支援單埠斷電。你仍可按 iPad 的電源鍵亮屏。";
+"wake.checking" = "正在驗證 iPad USB 埠";
+"wake.confirm" = "已確認指定埠斷電再復電。若鎖定畫面自行亮起，按「有，啟用」保存這個埠。";
+"wake.disable" = "關閉 USB 自動亮屏";
+"wake.enable" = "測試並啟用 USB 自動亮屏";
+"wake.enabled" = "已啟用";
+"wake.failed" = "未通過 USB 亮屏測試";
+"wake.failedHint" = "請確認 iPad 仍接在剛才選定的埠，且在測試前已鎖定。若 iPad 沒有重新連上，請重新插接 USB 線。";
+"wake.instructions" = "%@\n\n請鎖定 iPad，等螢幕熄滅，然後按「測試」。小工具會只對這一個實體埠斷電約兩秒再復電。測試時請保留原本的 USB 線和插孔。";
+"wake.lit" = "iPad 的鎖定畫面有亮起嗎？";
+"wake.manual" = "USB 亮屏已關閉，請手動亮屏並重新測試";
+"wake.no" = "沒有，維持關閉";
+"wake.noPort" = "找不到可單獨斷電的 iPad USB 埠";
+"wake.note" = "切換模式時，若 iPad 已鎖定，會短暫中斷這個 USB 埠的供電來喚醒螢幕。亮屏後仍需自行解鎖。";
+"wake.off" = "已關閉";
+"wake.port" = "USB %@ / %@ · 連接埠 %@";
+"wake.powerRestored" = "USB 已復電，請在 iPad 解鎖";
+"wake.requirements" = "需要 uhubctl 和支援單埠斷電的集線器。請避開備份、同步與更新期間，換埠後需重新測試。";
+"wake.stay" = "請保持 iPad 接在目前的 USB 埠。";
+"wake.test" = "測試";
+"wake.testEnable" = "測試並啟用…";
+"wake.testTitle" = "測試 iPad 的 USB 亮屏";
+"wake.title" = "USB 自動亮屏";
+"wake.unlock" = "鎖定畫面亮起後，請在 iPad 上解鎖。";
+"wake.verifyAgain" = "需重新驗證 USB 埠";
+"wake.verifying" = "正在驗證 USB 埠…";
+"wake.waking" = "正在喚醒 iPad";
+"wake.yes" = "有，啟用";
+
+/* xcode */
+"xcode.required" = "需要完整的 Xcode";
+"xcode.setup" = "安裝並開啟 Xcode，透過 USB 配對 iPad 並開啟 iPad 的開發者模式後，再啟用這項功能。";

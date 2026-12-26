@@ -78,4 +78,16 @@ $(OBJ)/panel-tests: Tests/PanelTests.m $(OBJ)/ModePanel.o $(OBJ)/Sender.o
 	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -framework AppKit $(OBJ)/PanelTests.o $(OBJ)/ModePanel.o $(OBJ)/Sender.o -o $@
 
 test-ui: $(OBJ)/panel-tests
-	$(OBJ)/panel-tests
+	@for lang in zh-Hant zh-Hans en ja ko; do $(OBJ)/panel-tests -AppLanguage $$lang || exit 1; done
+
+.PHONY: check-localizations test-resources
+check-localizations:
+	python3 Scripts/check-localizations.py
+
+# Command-line test targets use their executable directory as the main bundle.
+test-resources: check-localizations
+	mkdir -p "$(OBJ)"
+	cp -R Resources/*.lproj "$(OBJ)/"
+
+package: check-localizations
+test test-video test-ui: test-resources

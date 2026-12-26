@@ -1,31 +1,34 @@
+#import "Localization.h"
 #import "DisplayReminder.h"
 
 @interface DisplayReminder ()
 @property (nonatomic) NSButton *suppressionButton;
+@property (nonatomic) NSTextField *headline;
+@property (nonatomic) NSTextField *detail;
+@property (nonatomic) NSButton *done;
 @end
 
 @implementation DisplayReminder
 
 - (instancetype)init {
-    self = [super initWithContentRect:NSMakeRect(0, 0, 352, 146)
+    self = [super initWithContentRect:NSMakeRect(0, 0, 396, 178)
                             styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
                               backing:NSBackingStoreBuffered
                                 defer:NO];
     if (!self) return nil;
 
-    self.title = @"延伸螢幕";
     self.releasedWhenClosed = NO;
 
     NSImageView *icon = [NSImageView imageViewWithImage:NSApp.applicationIconImage];
     icon.imageScaling = NSImageScaleProportionallyDown;
     [icon setAccessibilityElement:NO];
 
-    NSTextField *headline = [NSTextField labelWithString:@"在 iPad 上開啟 OpenDisplay"];
+    NSTextField *headline = self.headline = [NSTextField wrappingLabelWithString:@""];
     headline.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
-    NSTextField *detail = [NSTextField wrappingLabelWithString:@"解鎖 iPad 並保持 USB 連線。開啟 OpenDisplay 後，延伸桌面會自動連上。"];
+    NSTextField *detail = self.detail = [NSTextField wrappingLabelWithString:@""];
     detail.font = [NSFont systemFontOfSize:13];
     detail.textColor = NSColor.secondaryLabelColor;
-    detail.preferredMaxLayoutWidth = 272;
+    headline.preferredMaxLayoutWidth = detail.preferredMaxLayoutWidth = 316;
 
     NSStackView *copy = [NSStackView stackViewWithViews:@[headline, detail]];
     copy.orientation = NSUserInterfaceLayoutOrientationVertical;
@@ -38,8 +41,9 @@
     [NSLayoutConstraint activateConstraints:@[[icon.widthAnchor constraintEqualToConstant:32],
                                                [icon.heightAnchor constraintEqualToConstant:32]]];
 
-    self.suppressionButton = [NSButton checkboxWithTitle:@"未來不再提示" target:nil action:NULL];
-    NSButton *done = [NSButton buttonWithTitle:@"知道了" target:self action:@selector(performClose:)];
+    self.suppressionButton = [NSButton checkboxWithTitle:@"" target:nil action:NULL];
+    NSButton *done = self.done = [NSButton buttonWithTitle:@"" target:self action:@selector(performClose:)];
+    [self refreshLanguage];
     done.keyEquivalent = @"\r";
     self.defaultButtonCell = (NSButtonCell *)done.cell;
     NSView *space = [[NSView alloc] init];
@@ -67,6 +71,14 @@
     done.nextKeyView = self.suppressionButton;
     self.initialFirstResponder = done;
     return self;
+}
+
+- (void)refreshLanguage {
+    self.title = L(@"mode.extend");
+    self.headline.stringValue = L(@"status.open");
+    self.detail.stringValue = L(@"reminder.hint");
+    self.suppressionButton.title = L(@"reminder.suppress");
+    self.done.title = L(@"reminder.done");
 }
 
 - (void)cancelOperation:(id)sender {

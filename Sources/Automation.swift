@@ -2,12 +2,12 @@ import Foundation
 
 enum PlugAction: String, CaseIterable {
     case last, display, control, manual
-    var title: String {
+    @MainActor var title: String {
         switch self {
-        case .last: return "沿用上次模式"
-        case .display: return "延伸螢幕"
-        case .control: return "通用控制"
-        case .manual: return "不動作，等我選擇"
+        case .last: return L("plug.last")
+        case .display: return L("mode.extend")
+        case .control: return L("mode.control")
+        case .manual: return L("plug.manual")
         }
     }
 }

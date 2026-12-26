@@ -6,6 +6,7 @@ import SwiftUI
 @objc(USBDeviceOptions)
 final class DeviceOptions: NSObject, ObservableObject {
     @Published var page = SettingsPage.display
+    @objc func showGeneral() { page = .general }
     @objc func showDisplays() { page = .display }
     @objc func showConnection() { page = .details }
     @objc func showPermissions() { page = .permissions }
@@ -14,7 +15,7 @@ final class DeviceOptions: NSObject, ObservableObject {
     @Published private(set) var canEnroll = false
     @Published private(set) var canConfigure = false
     @Published private(set) var wakeEnabled = false
-    @Published private(set) var wakeStatus = "已關閉"
+    @Published private(set) var wakeStatus = L("wake.off")
     @Published private(set) var autoOpen = false
     @Published private(set) var reminders = true
     @objc var enroll: (() -> Void)?
@@ -40,21 +41,21 @@ struct DeviceSettings: View {
 
     var body: some View {
         Form {
-            Section("已信任的裝置") {
-                LabeledContent(options.registered ? "已登錄 iPad" : "尚未登錄 iPad") {
-                    Button("登錄 iPad…") { options.enroll?() }.disabled(!options.canEnroll)
+            Section(L("device.trusted")) {
+                LabeledContent(options.registered ? L("device.registered") : L("device.unregistered")) {
+                    Button(L("action.enroll")) { options.enroll?() }.disabled(!options.canEnroll)
                 }
-                Text("要登錄或更換裝置，請只接上一台已信任這部 Mac 的 iPad，並先解鎖。")
+                Text(L("device.hint"))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Section("USB 自動亮屏") {
+            Section(L("wake.title")) {
                 LabeledContent(options.wakeStatus) {
-                    Button(options.wakeEnabled ? "關閉" : "測試並啟用…") { options.configureWake?() }
-                        .accessibilityLabel(options.wakeEnabled ? "關閉 USB 自動亮屏" : "測試並啟用 USB 自動亮屏")
+                    Button(options.wakeEnabled ? L("action.off") : L("wake.testEnable")) { options.configureWake?() }
+                        .accessibilityLabel(options.wakeEnabled ? L("wake.disable") : L("wake.enable"))
                         .disabled(!options.canConfigure)
                 }
-                Text("切換模式時，若 iPad 已鎖定，會短暫中斷這個 USB 埠的供電來喚醒螢幕。亮屏後仍需自行解鎖。")
-                Text("需要 uhubctl 和支援單埠斷電的集線器。請避開備份、同步與更新期間，換埠後需重新測試。")
+                Text(L("wake.note"))
+                Text(L("wake.requirements"))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }.formStyle(.grouped)

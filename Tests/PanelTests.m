@@ -2,9 +2,14 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import "IPadSender-Swift.h"
 #import "../Sources/ModePanel.h"
+#import "../Sources/Localization.h"
 
 static void snapshot(NSView *view, NSString *name) {
     [view layoutSubtreeIfNeeded];
+    NSString *code = [NSUserDefaults.standardUserDefaults stringForKey:@"AppLanguage"];
+    if (code && ![code isEqual:@"zh-Hant"]) {
+        name = [NSString stringWithFormat:@"%@-%@.png", name.stringByDeletingPathExtension, code];
+    }
     NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
     [view cacheDisplayInRect:view.bounds toBitmapImageRep:rep];
     CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
@@ -31,17 +36,20 @@ int main(void) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
         NSApp.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
         NSApp.applicationIconImage = [[NSImage alloc] initWithContentsOfFile:@"Resources/AppIcon.icns"];
-        ModePanel *panel = [[ModePanel alloc] initWithAppTitle:@"iPad USB 模式切換"];
+        ModePanel *panel = [[ModePanel alloc] initWithAppTitle:L(@"app.name")];
         [panel loadViewIfNeeded];
+        NSCAssert([[panel.modePicker labelForSegment:0] isEqual:L(@"mode.extend")] &&
+                  [[panel.modePicker labelForSegment:1] isEqual:L(@"mode.control")] &&
+                  [panel.displayButton.title isEqual:L(@"panel.settings")], @"Localized mode labels");
         panel.modePicker.selectedSegment = 0;
-        [panel updateDevice:@"USB 已連接 · 已解鎖" symbol:@"cable.connector" connected:YES];
-        [panel updateConnection:@"延伸螢幕已連接" detail:@"1152 × 1536 · HEVC · 平衡"
+        [panel updateDevice:L(@"device.unlocked") symbol:@"cable.connector" connected:YES];
+        [panel updateConnection:L(@"status.extended") detail:[@"1152 × 1536 · HEVC · " stringByAppendingString:L(@"quality.balanced")]
                         symbol:@"checkmark.circle.fill" action:PanelActionNone];
         NSWindow *host = [NSWindow windowWithContentViewController:panel];
         NSSize size = panel.view.fittingSize;
         [host setContentSize:size];
         printf("Compact panel %.0f × %.0f pt.\n", size.width, size.height);
-        NSCAssert(size.width == 344 && size.height > 145 && size.height < 246, @"Panel size");
+        NSCAssert(size.width >= 344 && size.width <= 510 && size.height > 145 && size.height < 246, @"Panel size");
         NSCAssert(panel.modePicker.nextKeyView == panel.contextButton && panel.contextButton.hidden &&
                   panel.contextButton.nextKeyView == panel.displayButton &&
                   panel.displayButton.nextKeyView == panel.detailsButton &&
@@ -50,30 +58,30 @@ int main(void) {
                   [panel.quitItem.keyEquivalent isEqual:@"q"], @"More menu");
         snapshot(panel.view, @"build/panel.png");
         panel.modePicker.selectedSegment = 1;
-        [panel updateConnection:@"通用控制已啟用" detail:@"鍵鼠連結由 macOS 管理。"
+        [panel updateConnection:L(@"control.enabled") detail:L(@"control.managed")
                         symbol:@"cursorarrow" action:PanelActionCheckLink];
         [host setContentSize:panel.view.fittingSize];
-        NSCAssert(!panel.contextButton.hidden && [panel.contextButton.title isEqual:@"檢查連結"], @"Link action");
+        NSCAssert(!panel.contextButton.hidden && [panel.contextButton.title isEqual:L(@"action.checkLink")], @"Link action");
         snapshot(panel.view, @"build/panel-control.png");
         panel.modePicker.selectedSegment = 0;
-        [panel updateConnection:@"需要螢幕錄製權限" detail:@"允許後才能傳送畫面。"
+        [panel updateConnection:L(@"status.permission") detail:L(@"status.permissionHint")
                         symbol:@"exclamationmark.circle" action:PanelActionPermissions];
         [host setContentSize:panel.view.fittingSize];
-        NSCAssert([panel.contextButton.title isEqual:@"前往授權"], @"Permission action");
+        NSCAssert([panel.contextButton.title isEqual:L(@"action.permissions")], @"Permission action");
         snapshot(panel.view, @"build/panel-permission.png");
-        [panel updateConnection:@"無法傳送畫面" detail:@"請確認螢幕錄製權限，並在 iPad 開啟 OpenDisplay 後重試。"
+        [panel updateConnection:L(@"status.failed") detail:L(@"status.failedHint")
                         symbol:@"exclamationmark.circle" action:PanelActionRetry];
         [host setContentSize:panel.view.fittingSize];
-        NSCAssert([panel.contextButton.title isEqual:@"重新連線"] && panel.view.fittingSize.width == 344, @"Retry");
+        NSCAssert([panel.contextButton.title isEqual:L(@"action.retry")] && panel.view.fittingSize.width == size.width, @"Retry");
         snapshot(panel.view, @"build/panel-retry.png");
-        NSDictionary *actions = @{@(PanelActionEnroll): @"登錄 iPad…", @(PanelActionChooseSource): @"選擇來源",
-                                  @(PanelActionDevice): @"USB 設定"};
+        NSDictionary *actions = @{@(PanelActionEnroll): L(@"action.enroll"), @(PanelActionChooseSource): L(@"action.source"),
+                                  @(PanelActionDevice): L(@"action.usb")};
         for (NSNumber *action in actions) {
-            [panel updateConnection:@"需要處理" detail:@"" symbol:@"exclamationmark.circle" action:action.integerValue];
+            [panel updateConnection:L(@"status.failed") detail:@"" symbol:@"exclamationmark.circle" action:action.integerValue];
             NSCAssert(panel.currentAction == action.integerValue && !panel.contextButton.hidden &&
                       [panel.contextButton.title isEqual:actions[action]], @"Context action mismatch");
         }
-        [panel updateConnection:@"正在檢查 iPad" detail:@"" symbol:@"hourglass" action:PanelActionNone];
+        [panel updateConnection:L(@"panel.checking") detail:@"" symbol:@"hourglass" action:PanelActionNone];
         NSCAssert(panel.contextButton.hidden, @"Hide stale action");
         USBDisplaySender *sender = [[USBDisplaySender alloc] init];
         ODSettingsController *settings = [[ODSettingsController alloc] initWithSender:sender];
@@ -81,6 +89,10 @@ int main(void) {
         [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.2]];
         NSCAssert(content.bounds.size.width >= 735 && content.bounds.size.height > 540, @"Settings size");
         snapshot(content, @"build/settings.png");
+        [sender.options showGeneral];
+        [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.2]];
+        NSCAssert([settings.window.title isEqual:L(@"settings.title")], @"Window title");
+        snapshot(content, @"build/settings-general.png");
         printf("Menu and settings views rendered. Tab order verified.\n");
     }
     return 0;

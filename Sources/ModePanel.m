@@ -1,3 +1,4 @@
+#import "Localization.h"
 #import "ModePanel.h"
 
 static NSTextField *label(NSString *text, CGFloat size, NSFontWeight weight, NSColor *color) {
@@ -41,6 +42,7 @@ static NSButton *linkButton(NSString *title, NSString *symbol, NSCellImagePositi
     NSButton *button = [NSButton buttonWithTitle:title target:nil action:NULL];
     button.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
     button.imagePosition = position;
+    [button setAccessibilityLabel:title];
     button.bordered = NO;
     button.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
     button.contentTintColor = NSColor.labelColor;
@@ -51,12 +53,12 @@ static NSButton *linkButton(NSString *title, NSString *symbol, NSCellImagePositi
 static NSString *actionTitle(PanelAction action) {
     switch (action) {
         case PanelActionNone: return @"";
-        case PanelActionEnroll: return @"登錄 iPad…";
-        case PanelActionPermissions: return @"前往授權";
-        case PanelActionRetry: return @"重新連線";
-        case PanelActionCheckLink: return @"檢查連結";
-        case PanelActionChooseSource: return @"選擇來源";
-        case PanelActionDevice: return @"USB 設定";
+        case PanelActionEnroll: return L(@"action.enroll");
+        case PanelActionPermissions: return L(@"action.permissions");
+        case PanelActionRetry: return L(@"action.retry");
+        case PanelActionCheckLink: return L(@"action.checkLink");
+        case PanelActionChooseSource: return L(@"action.source");
+        case PanelActionDevice: return L(@"action.usb");
     }
 }
 
@@ -90,25 +92,31 @@ static NSString *actionTitle(PanelAction action) {
 - (void)loadView {
     NSView *root = [[NSView alloc] init];
     self.view = root;
-    self.modePicker = [NSSegmentedControl segmentedControlWithLabels:@[@"延伸螢幕", @"通用控制"]
+    self.modePicker = [NSSegmentedControl segmentedControlWithLabels:@[L(@"mode.extend"), L(@"mode.control")]
                                                        trackingMode:NSSegmentSwitchTrackingSelectOne
                                                              target:nil action:NULL];
     self.modePicker.segmentStyle = NSSegmentStyleRounded;
     self.modePicker.controlSize = NSControlSizeLarge;
     self.modePicker.selectedSegmentBezelColor = NSColor.controlAccentColor;
     self.modePicker.segmentDistribution = NSSegmentDistributionFillEqually;
-    [self.modePicker setAccessibilityLabel:@"iPad 使用模式"];
-    [self.modePicker setToolTip:@"透過 OpenDisplay 將 iPad 當成延伸螢幕" forSegment:0];
-    [self.modePicker setToolTip:@"用 Mac 的鍵盤與滑鼠操作 iPad" forSegment:1];
+    [self.modePicker setAccessibilityLabel:L(@"panel.mode")];
+    [self.modePicker setToolTip:L(@"panel.extendHint") forSegment:0];
+    [self.modePicker setToolTip:L(@"panel.controlHint") forSegment:1];
     [self.modePicker setImage:[NSImage imageWithSystemSymbolName:@"display" accessibilityDescription:nil] forSegment:0];
     [self.modePicker setImage:[NSImage imageWithSystemSymbolName:@"cursorarrow" accessibilityDescription:nil] forSegment:1];
 
+    // Keep the compact width where possible and leave room for both equally sized segments.
+    CGFloat longest = 0;
+    for (NSString *title in @[L(@"mode.extend"), L(@"mode.mirror"), L(@"mode.control")]) {
+        longest = MAX(longest, [title sizeWithAttributes:@{NSFontAttributeName: self.modePicker.font}].width);
+    }
+    CGFloat width = MAX(344, 32 + 2 * (ceil(longest) + 57));
     NSView *header = [self makeHeader];
     NSView *connection = [self makeConnectionRow];
-    self.displayButton = linkButton(@"設定…", @"gearshape", NSImageLeading);
-    self.displayButton.toolTip = @"調整顯示器、裝置與 USB、自動化、快捷鍵和權限";
-    self.detailsButton = linkButton(@"連線資訊", @"chevron.right", NSImageTrailing);
-    self.detailsButton.toolTip = @"查看即時影格率、傳輸量和連線時間";
+    self.displayButton = linkButton(L(@"panel.settings"), @"gearshape", NSImageLeading);
+    self.displayButton.toolTip = L(@"panel.settingsHint");
+    self.detailsButton = linkButton(L(@"page.details"), @"chevron.right", NSImageTrailing);
+    self.detailsButton.toolTip = L(@"panel.detailsHint");
     NSStackView *footer = stack(@[self.displayButton, spacer(), self.detailsButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
     NSBox *divider = [[NSBox alloc] init];
     divider.boxType = NSBoxSeparator;
@@ -119,7 +127,7 @@ static NSString *actionTitle(PanelAction action) {
     body.translatesAutoresizingMaskIntoConstraints = NO;
     [root addSubview:body];
     [NSLayoutConstraint activateConstraints:@[
-        [root.widthAnchor constraintEqualToConstant:344],
+        [root.widthAnchor constraintEqualToConstant:width],
         [body.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:16],
         [body.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-16],
         [body.topAnchor constraintEqualToAnchor:root.topAnchor constant:15],
@@ -141,7 +149,7 @@ static NSString *actionTitle(PanelAction action) {
     NSImageView *appIcon = symbolView(35);
     appIcon.image = NSApp.applicationIconImage;
     self.deviceIcon = symbolView(13);
-    self.deviceLabel = label(@"正在讀取 iPad 狀態", 12, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    self.deviceLabel = label(L(@"panel.reading"), 12, NSFontWeightRegular, NSColor.secondaryLabelColor);
     NSStackView *device = stack(@[self.deviceIcon, self.deviceLabel], NSUserInterfaceLayoutOrientationHorizontal, 4);
     NSTextField *title = label(self.appTitle, 15, NSFontWeightSemibold, NSColor.labelColor);
     NSStackView *heading = stack(@[title, device], NSUserInterfaceLayoutOrientationVertical, 3);
@@ -149,25 +157,25 @@ static NSString *actionTitle(PanelAction action) {
     self.moreButton = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
     self.moreButton.bordered = NO;
     self.moreButton.imagePosition = NSImageOnly;
-    self.moreButton.toolTip = @"更多操作";
-    [self.moreButton setAccessibilityLabel:@"更多操作"];
+    self.moreButton.toolTip = L(@"panel.more");
+    [self.moreButton setAccessibilityLabel:L(@"panel.more")];
     ((NSPopUpButtonCell *)self.moreButton.cell).arrowPosition = NSPopUpNoArrow;
     [self.moreButton.widthAnchor constraintEqualToConstant:30].active = YES;
     [self.moreButton.heightAnchor constraintEqualToConstant:28].active = YES;
     self.moreButton.autoenablesItems = NO;
     [self.moreButton addItemWithTitle:@""];
     self.moreButton.itemArray.firstObject.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:nil];
-    self.enrollItem = [self.moreButton.menu addItemWithTitle:@"登錄 iPad…" action:NULL keyEquivalent:@""];
+    self.enrollItem = [self.moreButton.menu addItemWithTitle:L(@"action.enroll") action:NULL keyEquivalent:@""];
     self.enrollItem.image = [NSImage imageWithSystemSymbolName:@"ipad" accessibilityDescription:nil];
     [self.moreButton.menu addItem:NSMenuItem.separatorItem];
-    self.quitItem = [self.moreButton.menu addItemWithTitle:@"結束 iPad USB 模式切換" action:NULL keyEquivalent:@"q"];
+    self.quitItem = [self.moreButton.menu addItemWithTitle:L(@"panel.quit") action:NULL keyEquivalent:@"q"];
     self.quitItem.image = [NSImage imageWithSystemSymbolName:@"power" accessibilityDescription:nil];
     return stack(@[appIcon, heading, spacer(), self.moreButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
 }
 
 - (NSView *)makeConnectionRow {
     self.connectionIcon = symbolView(20);
-    self.connectionTitle = [NSTextField wrappingLabelWithString:@"正在檢查 iPad"];
+    self.connectionTitle = [NSTextField wrappingLabelWithString:L(@"panel.checking")];
     self.connectionTitle.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
     self.connectionDetail = [NSTextField wrappingLabelWithString:@""];
     self.connectionDetail.font = [NSFont systemFontOfSize:12];
@@ -199,7 +207,7 @@ static NSString *actionTitle(PanelAction action) {
     self.currentAction = action;
     self.contextButton.hidden = action == PanelActionNone;
     self.contextButton.title = actionTitle(action);
-    self.contextButton.toolTip = action == PanelActionCheckLink ? @"開啟「系統設定 → 顯示器」，檢查鍵盤和滑鼠連結" : nil;
+    self.contextButton.toolTip = action == PanelActionCheckLink ? L(@"panel.linkHint") : nil;
     self.connectionTitle.stringValue = title;
     self.connectionDetail.stringValue = detail;
     self.connectionDetail.hidden = detail.length == 0;

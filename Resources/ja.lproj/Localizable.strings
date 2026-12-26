@@ -1,0 +1,285 @@
+/* about */
+"about.licenses" = "ライセンス…";
+"about.version" = "バージョン %@ · OpenDisplay 1.37.1 搭載";
+
+/* action */
+"action.cancel" = "キャンセル";
+"action.checkLink" = "接続を確認";
+"action.enroll" = "iPad を登録…";
+"action.off" = "オフ";
+"action.ok" = "OK";
+"action.permissions" = "許可する";
+"action.retry" = "再接続";
+"action.source" = "画面を選択";
+"action.usb" = "USB 設定";
+
+/* app */
+"app.name" = "iPad USB モード";
+"app.status" = "%@：%@";
+
+/* automation */
+"automation.extend" = "画面の拡張に切り替えたとき";
+"automation.open" = "iPad の OpenDisplay を自動で開く";
+"automation.remind" = "画面を拡張するときに案内を表示";
+"automation.requirements" = "フルバージョンの Xcode と、USB でペアリングしデベロッパモードを有効にした iPad が必要です。";
+
+/* control */
+"control.check" = "「システム設定 → ディスプレイ → 詳細設定」でユニバーサルコントロールを確認してください。";
+"control.choose" = "「＋」を押し、「キーボードとマウスをリンク」で iPad を選んでください。";
+"control.enabled" = "ユニバーサルコントロールはオンです";
+"control.failed" = "ユニバーサルコントロールを変更できません";
+"control.fallback" = "画面拡張の再試行に失敗したため切り替えました。";
+"control.managed" = "キーボードとマウスの接続は macOS が管理します。";
+"control.open" = "「システム設定 → ディスプレイ」を開いてください";
+
+/* device */
+"device.hint" = "登録や変更を行うには、この Mac を信頼している iPad を 1 台だけ接続し、ロックを解除してください。";
+"device.locked" = "USB 接続済み · ロック中";
+"device.missing" = "iPad は USB 未接続です";
+"device.reading" = "USB を確認中";
+"device.registered" = "iPad 登録済み";
+"device.trusted" = "信頼済みのデバイス";
+"device.unknown" = "USB 接続済み · 状態不明";
+"device.unlocked" = "USB 接続済み · ロック解除済み";
+"device.unreadable" = "iPad の状態を取得できません";
+"device.unregistered" = "iPad 未登録";
+
+/* display */
+"display.afterConnect" = "接続後に変更できます";
+"display.arrange" = "ディスプレイを配置…";
+"display.desktop" = "デスクトップ";
+"display.manual" = "手動調整";
+"display.mirrorHint" = "選択した画面を iPad に表示します。デスクトップのサイズ変更やタッチ操作には「画面を拡張」に切り替えてください。";
+"display.mode" = "表示モード";
+"display.offline" = "選択したディスプレイはオフラインです";
+"display.orientation" = "向き";
+"display.placement" = "ディスプレイの位置";
+"display.primary" = "メインディスプレイ";
+"display.rotate" = "iPad の回転に合わせる";
+"display.size" = "デスクトップのサイズ";
+"display.source" = "ミラーリング元";
+
+/* language */
+"language.current" = "現在の言語";
+"language.fallback" = "システムの言語に対応していない場合は英語で表示します。";
+"language.label" = "言語";
+"language.note" = "この Mac ですぐに反映され、接続は維持されます。iPad 側の言語は OpenDisplay によって決まります。";
+"language.system" = "システムに合わせる";
+
+/* layout */
+"layout.above" = "上";
+"layout.anchor" = "隣接する画面";
+"layout.below" = "下";
+"layout.blocked" = "この方向は使用中です。別の方向を選んでください。";
+"layout.failed" = "配置を適用できません。「ディスプレイを配置」で確認してください。";
+"layout.hint" = "拡張ディスプレイを接続すると、指定した画面の上下左右に iPad を配置できます。";
+"layout.left" = "左";
+"layout.map" = "現在の画面配置";
+"layout.missing" = "拡張ディスプレイを接続し、隣の画面がオンラインであることを確認してください。";
+"layout.move" = "iPad の位置";
+"layout.moveHint" = "%1$@ の%2$@に移動";
+"layout.moved" = "iPad を「%1$@」の%2$@に移動しました。";
+"layout.occupied" = "この方向には別の画面があります";
+"layout.restored" = "元の配置に戻しました。";
+"layout.right" = "右";
+"layout.undo" = "移動を取り消す";
+"layout.undoError" = "元に戻せません。画面の配置を確認してください。";
+
+/* login */
+"login.approve" = "システム設定でログイン時の起動を許可してください。";
+"login.error" = "ログイン項目を変更できません。アプリのインストールとシステム設定のログイン項目を確認してください。";
+"login.open" = "ログイン項目を開く…";
+"login.startup" = "起動";
+"login.toggle" = "Mac へのログイン時に開く";
+
+/* mode */
+"mode.control" = "ユニバーサルコントロール";
+"mode.extend" = "画面を拡張";
+"mode.mirror" = "ミラーリング";
+
+/* page */
+"page.about" = "このアプリについて";
+"page.automation" = "自動化";
+"page.details" = "接続情報";
+"page.device" = "デバイスと USB";
+"page.display" = "ディスプレイ";
+"page.general" = "一般";
+"page.permissions" = "アクセス権";
+"page.quality" = "画質とパフォーマンス";
+"page.shortcut" = "ショートカット";
+
+/* panel */
+"panel.attention" = "%@、対応が必要です";
+"panel.checking" = "iPad を確認中";
+"panel.controlHint" = "Mac のキーボードとマウスで iPad を操作";
+"panel.detailsHint" = "現在のフレームレート、転送速度、接続時間を表示";
+"panel.extendHint" = "OpenDisplay で iPad を拡張ディスプレイとして使用";
+"panel.linkHint" = "「システム設定 → ディスプレイ」でキーボードとマウスのリンクを確認";
+"panel.mode" = "iPad のモード";
+"panel.more" = "その他の操作";
+"panel.quit" = "iPad USB モードを終了";
+"panel.reading" = "iPad の状態を取得中";
+"panel.settings" = "設定…";
+"panel.settingsHint" = "言語、ディスプレイ、USB、自動化、ショートカット、アクセス権を設定";
+
+/* permissions */
+"permissions.access" = "アクセシビリティ";
+"permissions.accessHint" = "任意です。iPad のタッチ操作で拡張デスクトップを操作できます。";
+"permissions.allow" = "許可…";
+"permissions.allowNamed" = "%@を許可";
+"permissions.granted" = "許可済み";
+"permissions.record" = "画面収録";
+"permissions.recordHint" = "画面を iPad に送信するために必要です。";
+"permissions.view" = "アクセス権を確認";
+
+/* plug */
+"plug.label" = "登録済みの iPad の接続時";
+"plug.last" = "前回のモードを使用";
+"plug.manual" = "手動で選択";
+"plug.note" = "次回の接続時または起動時から有効です。iPad のロック解除後に接続し、手動での選択を優先します。";
+"plug.wait" = "次回の接続時または起動時に、メニューバーからモードを選択してください。";
+
+/* quality */
+"quality.balanced" = "バランス";
+"quality.balancedHint" = "転送時の解像度を下げ、鮮明さと滑らかさのバランスを取ります。";
+"quality.best" = "最高画質";
+"quality.bestHint" = "細部まで鮮明に表示します。文字を読むのに適しています。";
+"quality.bitrate" = "標準の目標ビットレート";
+"quality.fast" = "低遅延";
+"quality.fastHint" = "遅延を抑えます。文字や画像がややぼやけることがあります。";
+"quality.label" = "画質";
+"quality.note" = "画質を変更するとストリームが再開されます。解像度とコーデックはデバイスによって異なります。";
+"quality.scale" = "キャプチャ倍率";
+"quality.stream" = "USB ストリーミング";
+
+/* receiver */
+"receiver.check" = "USB を接続したまま、iPad で OpenDisplay が開いているか確認してください。";
+"receiver.install" = "iPad に OpenDisplay があるか確認するか、手動で開いてください。";
+"receiver.launchFailed" = "Xcode で起動できません。iPad で手動で開いてください。";
+"receiver.launching" = "iPad で OpenDisplay を起動中";
+"receiver.noXcode" = "Xcode が見つかりません。iPad で手動で OpenDisplay を開いてください。";
+"receiver.pair" = "手動でアプリを開くか、iPad のロック解除、USB ペアリング、デベロッパモードを確認してください。";
+"receiver.waiting" = "iPad の応答を待機中";
+
+/* reminder */
+"reminder.done" = "了解";
+"reminder.hint" = "USB を接続したまま iPad のロックを解除してください。OpenDisplay を開くと自動で画面が拡張されます。";
+"reminder.suppress" = "今後は表示しない";
+
+/* retry */
+"retry.count" = "自動再試行回数：%@";
+"retry.failure" = "拡張ディスプレイに接続できないとき";
+"retry.fallback" = "再試行がすべて失敗したらユニバーサルコントロールに戻す";
+"retry.interval" = "再試行の間隔";
+"retry.limit" = "自動再試行";
+"retry.note" = "まず OpenDisplay が復旧を試みます。接続失敗時か 35 秒経過後に計測を開始します。ロック中、権限がない場合、手動で共有を停止した場合は再試行しません。";
+"retry.seconds" = "%@ 秒";
+"retry.times" = "%@ 回";
+
+/* settings */
+"settings.title" = "iPad USB モード設定";
+
+/* setup */
+"setup.connect" = "信頼済みの iPad を 1 台接続してください";
+"setup.enroll" = "iPad を登録";
+"setup.hint" = "信頼済みの iPad を 1 台 USB で接続してロックを解除してください。登録後は Mac のメニューバーでモードを切り替えられます。USB 自動スリープ解除はデフォルトでオフです。";
+"setup.later" = "あとで";
+"setup.onlyOne" = "iPad のロックを解除し、この iPad だけが Mac に USB で接続されていることを確認してください。";
+"setup.title" = "iPad USB モードを設定";
+
+/* shortcut */
+"shortcut.conflict" = "%@ は別のアプリで使用中の可能性があります。別の組み合わせを選んでください。";
+"shortcut.error" = "グローバルショートカットを登録できません。アプリを再起動してください。";
+"shortcut.global" = "グローバルショートカット";
+"shortcut.note" = "どのアプリでも Control、Option、Command と選択した文字を同時に押すとモードが切り替わります。選択したキーの組み合わせだけを登録し、入力監視の許可は不要です。";
+"shortcut.toggle" = "画面の拡張とユニバーサルコントロールを切り替える";
+
+/* size */
+"size.default" = "デフォルト";
+"size.large" = "文字を拡大";
+"size.native" = "ネイティブ";
+"size.space" = "スペースを拡大";
+
+/* status */
+"status.cable" = "データ転送対応の USB ケーブルで登録済みの iPad を接続してください。";
+"status.choose" = "モードを選択してください";
+"status.connect" = "iPad を接続";
+"status.enroll" = "最初に iPad を登録";
+"status.enrollHint" = "信頼済みの iPad を接続し、ロックを解除してください。";
+"status.extended" = "拡張ディスプレイに接続済み";
+"status.failed" = "映像を送信できません";
+"status.failedHint" = "画面収録の許可と iPad の受信アプリを確認して再試行してください。";
+"status.idle" = "未接続";
+"status.idleHint" = "登録済みの iPad を接続し、ロックを解除して「画面を拡張」を選んでください。";
+"status.keepUnlocked" = "USB を接続したまま、iPad のロックを解除しておいてください。";
+"status.manual" = "USB 接続時の自動切り替えはオフです。";
+"status.mirror" = "ミラーリング中";
+"status.open" = "iPad で OpenDisplay を開く";
+"status.openHint" = "USB を接続したまま、iPad で OpenDisplay を前面に表示してください。";
+"status.paused" = "画面共有を停止しました";
+"status.permission" = "画面収録の許可が必要です";
+"status.permissionHint" = "iPad に画面を送るには許可が必要です。";
+"status.preparing" = "デスクトップを拡張中";
+"status.preparingMirror" = "ミラーリングを準備中";
+"status.reconnecting" = "USB 切断、再接続中";
+"status.recovering" = "画面収録を復旧中";
+"status.resume" = "再開するには「再接続」を押してください。";
+"status.retryHint" = "iPad の OpenDisplay を確認するか、手動で再接続してください。";
+"status.sourceMissing" = "画面がオフラインです。別のミラーリング元を選んでください。";
+"status.trust" = "iPad のロックを解除し、この Mac が信頼されているか確認してください。";
+"status.unknown" = "ロック状態を確認できません";
+"status.unlock" = "iPad のロックを解除";
+"status.unlockHint" = "ロックを解除すると選択したモードで再開します。";
+"status.unreadable" = "iPad を認識できません";
+"status.unsupported" = "この macOS では iPad の状態を取得できません。";
+
+/* stream */
+"stream.codec" = "ビデオコーデック";
+"stream.copied" = "コピーしました";
+"stream.copy" = "診断情報をコピー";
+"stream.duration" = "接続時間";
+"stream.fps" = "送信フレームレート";
+"stream.limit" = "フレームレート上限";
+"stream.note" = "FPS は Mac が 1 秒間に送信するフレーム数です。静止画面では低下し、最近のデータがないときは「—」と表示されます。";
+"stream.rate" = "実効転送速度";
+"stream.reconnects" = "再接続回数";
+"stream.resolution" = "転送解像度";
+"stream.session" = "現在の接続";
+"stream.size" = "%@ × %@ ポイント";
+"stream.status" = "状態";
+"stream.transport" = "接続方式";
+
+/* wake */
+"wake.changed" = "USB ポートが変わりました。再テストしてください";
+"wake.checkHub" = "uhubctl がインストール済みで、iPad が USB 接続され、ハブがポート別の給電制御に対応しているか確認してください。iPad の電源ボタンでも画面を点灯できます。";
+"wake.checking" = "iPad の USB ポートを確認中";
+"wake.confirm" = "指定ポートの給電停止と再開を確認しました。ロック画面が自動で点灯したら「はい、有効にする」を押してポートを保存してください。";
+"wake.disable" = "USB 自動スリープ解除をオフにする";
+"wake.enable" = "USB 自動スリープ解除をテストして有効にする";
+"wake.enabled" = "オン";
+"wake.failed" = "USB スリープ解除のテストに失敗しました";
+"wake.failedHint" = "選択したポートに iPad が接続されたままで、テスト前にロックされていたか確認してください。再接続されない場合は USB ケーブルを抜き差ししてください。";
+"wake.instructions" = "%@\n\niPad をロックし、画面が消えたら「テスト」を押してください。このポートだけ約 2 秒間給電を停止し、その後再開します。テスト中は USB ケーブルやポートを変更しないでください。";
+"wake.lit" = "iPad のロック画面が点灯しましたか？";
+"wake.manual" = "USB 自動スリープ解除はオフです。手動で画面を点灯し、再テストしてください";
+"wake.no" = "いいえ、オフのまま";
+"wake.noPort" = "個別に給電を制御できる iPad の USB ポートが見つかりません";
+"wake.note" = "モード切り替え時に iPad がロックされていると、この USB ポートへの給電を一時的に切って画面を点灯させます。ロックは手動で解除してください。";
+"wake.off" = "オフ";
+"wake.port" = "USB %@ / %@ · ポート %@";
+"wake.powerRestored" = "USB 給電再開。iPad のロックを解除してください";
+"wake.requirements" = "uhubctl とポートごとに給電を制御できるハブが必要です。バックアップ、同期、更新中は使用を避け、ポートを変えたら再テストしてください。";
+"wake.stay" = "iPad を今の USB ポートに接続したままにしてください。";
+"wake.test" = "テスト";
+"wake.testEnable" = "テストして有効にする…";
+"wake.testTitle" = "iPad の USB スリープ解除をテスト";
+"wake.title" = "USB 自動スリープ解除";
+"wake.unlock" = "画面が点灯したら iPad のロックを解除してください。";
+"wake.verifyAgain" = "USB ポートの再確認が必要です";
+"wake.verifying" = "USB ポートを確認中…";
+"wake.waking" = "iPad のスリープを解除中";
+"wake.yes" = "はい、有効にする";
+
+/* xcode */
+"xcode.required" = "フルバージョンの Xcode が必要です";
+"xcode.setup" = "Xcode をインストールして開き、USB で iPad をペアリングして iPad のデベロッパモードをオンにしてから、この機能を有効にしてください。";

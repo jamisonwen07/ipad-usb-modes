@@ -22,7 +22,9 @@ struct MacScreen: Identifiable, Equatable {
 }
 
 enum Placement: String, CaseIterable {
-    case left = "左方", right = "右方", above = "上方", below = "下方"
+    case left = "layout.left", right = "layout.right", above = "layout.above", below = "layout.below"
+
+    @MainActor var title: String { L(rawValue) }
 
     /// Prefer centred edges. If blocked, try the nearest free segment on that edge.
     func target(size: CGSize, beside anchor: CGRect, screens: [CGRect]) -> CGPoint? {

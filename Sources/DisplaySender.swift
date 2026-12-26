@@ -8,8 +8,8 @@ import Combine
 final class DisplaySender: NSObject, ObservableObject {
     @objc let options = DeviceOptions()
     @objc let shortcut = ModeShortcut()
-    @Published private(set) var panelTitle = "尚未連線"
-    @Published private(set) var panelDetail = "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。"
+    @Published private(set) var panelTitle = L("status.idle")
+    @Published private(set) var panelDetail = L("status.idleHint")
 
     @objc func panelStatus(_ title: String, detail: String) {
         if panelTitle != title { panelTitle = title }
@@ -69,33 +69,33 @@ final class DisplaySender: NSObject, ObservableObject {
     @objc var needsAttention: Bool { [.failed, .paused, .permission].contains(phase) }
     @objc var statusTitle: String {
         switch phase {
-        case .idle: return "尚未連線"
-        case .permission: return "需要螢幕錄製權限"
-        case .waiting: return "在 iPad 上開啟 OpenDisplay"
-        case .preparing: return isMirroring ? "正在準備鏡像輸出" : "正在建立延伸桌面"
-        case .streaming: return isMirroring ? "正在鏡像輸出" : "延伸螢幕已連接"
-        case .reconnecting: return "USB 連線中斷，正在重連"
-        case .recovering: return "正在恢復螢幕擷取"
-        case .paused: return "已停止螢幕分享"
-        case .failed: return "無法傳送畫面"
+        case .idle: return L("status.idle")
+        case .permission: return L("status.permission")
+        case .waiting: return L("status.open")
+        case .preparing: return isMirroring ? L("status.preparingMirror") : L("status.preparing")
+        case .streaming: return isMirroring ? L("status.mirror") : L("status.extended")
+        case .reconnecting: return L("status.reconnecting")
+        case .recovering: return L("status.recovering")
+        case .paused: return L("status.paused")
+        case .failed: return L("status.failed")
         }
     }
 
     @objc var statusDetail: String {
         switch phase {
-        case .idle: return "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。"
-        case .permission: return "允許後才能傳送畫面到 iPad。"
-        case .waiting: return "保持 USB 連線，並讓 iPad 上的 OpenDisplay 留在前景。"
-        case .preparing, .reconnecting, .recovering: return "請保持 iPad 解鎖並接著 USB。"
+        case .idle: return L("status.idleHint")
+        case .permission: return L("status.permissionHint")
+        case .waiting: return L("status.openHint")
+        case .preparing, .reconnecting, .recovering: return L("status.keepUnlocked")
         case .streaming:
             guard let config = configuration else { return "" }
             let codec = config.codec == VideoStreamConfiguration.hevcCodec ? "HEVC" : "H.264"
-            return "\(config.encodedSize.width) × \(config.encodedSize.height) · \(codec) · \(quality.chineseTitle)"
-        case .paused: return "需要繼續時，請按「重新連線」。"
+            return "\(config.encodedSize.width) × \(config.encodedSize.height) · \(codec) · \(quality.localizedTitle)"
+        case .paused: return L("status.resume")
         case .failed:
-            if sourceMissing { return "指定的螢幕已離線。請重新選擇鏡像來源。" }
-            if retryCount > 0 { return "請確認 iPad 已開啟 OpenDisplay，或手動重新連線。" }
-            return "請確認螢幕錄製權限和 iPad 接收端後重試。"
+            if sourceMissing { return L("status.sourceMissing") }
+            if retryCount > 0 { return L("status.retryHint") }
+            return L("status.failedHint")
         }
     }
 
@@ -241,12 +241,12 @@ final class DisplaySender: NSObject, ObservableObject {
     func place(beside key: String, on side: Placement) -> String {
         let mac = screens
         guard isStreaming, let display = extendedDisplay, let anchor = mac.first(where: { $0.key == key })
-            else { return "請先連接延伸螢幕，並確認相鄰螢幕仍在線上。" }
+            else { return L("layout.missing") }
         let size = CGDisplayBounds(display.displayID).size
         guard let origin = side.target(size: size, beside: anchor.bounds, screens: mac.map(\.bounds))
-            else { return "這個方向已被其他螢幕占用，請選擇另一側。" }
-        return display.place(at: origin) ? "iPad 已移到「\(anchor.name)」\(side.rawValue)。" :
-            "macOS 無法套用這個位置，請開啟「排列顯示器」確認。"
+            else { return L("layout.blocked") }
+        return display.place(at: origin) ? L("layout.moved", anchor.name, side.title) :
+            L("layout.failed")
     }
 
     func selectMode(_ newMode: CaptureMode) {

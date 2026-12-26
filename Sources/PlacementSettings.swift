@@ -15,15 +15,15 @@ struct PlacementSettings: View {
             VStack(spacing: 12) {
                 DisplayMap(screens: screens, ipad: size, anchorID: anchor.id)
                     .frame(height: 96).padding(.vertical, 4)
-                Picker("相鄰螢幕", selection: Binding(get: { anchor.key }, set: { anchorKey = $0; result = "" })) {
+                Picker(L("layout.anchor"), selection: Binding(get: { anchor.key }, set: { anchorKey = $0; result = "" })) {
                     ForEach(screens) { Text($0.name).tag($0.key) }
                 }
-                LabeledContent("將 iPad 移到") {
+                LabeledContent(L("layout.move")) {
                     HStack(spacing: 6) {
                         ForEach(Placement.allCases, id: \.self) { side in
                             let available = side.target(size: size.size, beside: anchor.bounds,
                                                         screens: screens.map(\.bounds)) != nil
-                            Button(side.rawValue) {
+                            Button(side.title) {
                                 if let display = sender.extendedDisplay {
                                     let before = CGDisplayBounds(display.displayID)
                                     result = sender.place(beside: anchor.key, on: side)
@@ -31,7 +31,7 @@ struct PlacementSettings: View {
                                 }
                             }
                                 .disabled(!available)
-                                .help(available ? "移到\(anchor.name)\(side.rawValue)" : "這個方向有其他顯示器")
+                                .help(available ? L("layout.moveHint", anchor.name, side.title) : L("layout.occupied"))
                         }
                     }
                 }
@@ -40,23 +40,23 @@ struct PlacementSettings: View {
                         Text(result).font(.callout).foregroundStyle(.secondary)
                         Spacer()
                         if let old = previous {
-                            Button("還原上次位置") {
+                            Button(L("layout.undo")) {
                                 guard let display = sender.extendedDisplay,
                                       CGDisplayBounds(display.displayID).size == old.size,
                                       DisplayArrangement.fits(old, among: sender.screens.map(\.bounds)),
                                       display.place(at: old.origin) else {
-                                    result = "目前無法還原，請確認螢幕排列。"
+                                    result = L("layout.undoError")
                                     return
                                 }
                                 previous = nil
-                                result = "已還原原本的螢幕位置。"
+                                result = L("layout.restored")
                             }
                         }
                     }
                 }
             }
         } else {
-            Text("連接延伸螢幕後，可將 iPad 移到指定螢幕的左、右、上、下方。")
+            Text(L("layout.hint"))
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -79,7 +79,7 @@ private struct DisplayMap: View {
                 }
                 tile("iPad", ipad.applying(transform), .blue)
             }
-        }.accessibilityElement(children: .ignore).accessibilityLabel("目前的顯示器排列")
+        }.accessibilityElement(children: .ignore).accessibilityLabel(L("layout.map"))
     }
 
     private func tile(_ text: String, _ rect: CGRect, _ color: Color) -> some View {

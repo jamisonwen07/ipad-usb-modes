@@ -1,19 +1,27 @@
 # iPad USB 模式切換
 
+繁體中文 · [English](README.en.md)
+
 <img src="Resources/AppIconPreview.png" alt="iPad USB 模式切換圖示" width="104">
 
 iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接且已信任這部 Mac 的 iPad，在 OpenDisplay 延伸螢幕與 Apple 通用控制之間切換。選單列圖示會顯示目前選取的模式。iPad 解鎖後，小工具才會準備所選模式的連線。
 
-**v0.3.2** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定採用繁體中文，iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
+**v0.4.0** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定支援繁體中文、簡體中文、英文、日文、韓文。iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
+
+## 切換語言
+
+點選選單列的 **設定… → 一般 → 語言**。預設為「跟隨系統」，不支援的系統語言會顯示英文。也可直接選擇 **繁體中文、简体中文、English、日本語、한국어**，選項始終以各語言的原名顯示。
+
+切換後立即更新 Mac 上的選單、設定、連線狀態、提示與診斷文字，保留目前串流、裝置登錄與快捷鍵。語言選擇會儲存在本機，離線也能使用。macOS 系統對話框和 iPad 接收端各自決定語言。
 
 ## 安裝與升級
 
-[下載 v0.3.2 公開測試版 DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/iPad-USB-Mode-Switch-v0.3.2-public-universal.dmg) · [完整原始碼與公開版建置步驟](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/iPad-USB-Mode-Switch-v0.3.2-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/SHA256SUMS.txt)
+[下載 v0.4.0 公開測試版 DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-universal.dmg) · [完整原始碼與公開版建置步驟](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/iPad-USB-Mode-Switch-v0.4.0-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.0/SHA256SUMS.txt)
 
 公開測試版採用臨時簽署，未經 Apple 公證。macOS 可能限制開啟或在更新後再次要求授權。若目前使用自行固定簽署的版本，請沿用原簽署身分更新，以保留已有的錄製授權。 [Apple 的開啟 App 說明](https://support.apple.com/zh-tw/102445)
 
 1. 結束舊版小工具。如果 Mac 已經開啟獨立版 OpenDisplay，請先結束它，以免兩個傳送端同時嘗試連上同一台 iPad。新版不會控制或移除獨立版。
-2. 打開 `iPad-USB-Mode-Switch-v0.3.2-public-universal.dmg`，把 **iPad USB 模式切換.app** 放回原安裝位置（預設為使用者的「應用程式」資料夾），再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
+2. 打開 `iPad-USB-Mode-Switch-v0.4.0-public-universal.dmg`，把 **iPad USB 模式切換.app** 放回原安裝位置（預設為使用者的「應用程式」資料夾），再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
 3. 在選單列選 **設定… → 系統權限**。若螢幕錄製已允許，就不必調整。首次安裝或更換簽署身分後若尚未授權，請按 **螢幕錄製 → 允許…**。請授權「iPad USB 模式切換」本身。若系統要求重新開啟，請結束後再啟動。只有要從 iPad 觸控操作延伸桌面時，才需要授予 **輔助使用**。
 4. 用資料線連接 iPad，信任 Mac 並解鎖。首次使用請選 **更多操作（⋯）→ 登錄 iPad…**，再選 **延伸螢幕**，讓 iPad 上的 OpenDisplay 保持在前景。一般使用不需要 Xcode。
 
@@ -26,13 +34,13 @@ iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接�
 | iPad 通用控制 | iPadOS 15.4 或更新版本，Mac 和 iPad 均需符合 Apple 列出的機型與接續互通條件。 [Apple 通用控制需求](https://support.apple.com/zh-tw/102459) |
 | v0.1.3 實機紀錄 | Mac mini（Apple M4）、macOS 27.3.1、iPad（第 6 代）、iPadOS 17.7.12。已用 USB 實測解鎖後自動開啟 OpenDisplay、延伸桌面、通用控制與 USB 亮屏。自動開啟測試使用 Xcode 27.3。 |
 
-v0.3.2 沿用 v0.3.1 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
+v0.4.0 沿用 v0.3.2 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
 
 ## 從原始碼建置
 
-若要重建公開測試版，請參閱發行附件 `public-source.zip` 內的 `BUILD-PUBLIC.md`。以下為個人固定簽署流程。Apple Development 簽章會包含公開的開發者憑證，可能顯示姓名與帳號信箱，請勿公開散布這份個人建置。
+若要重建公開測試版，請參閱[公開版建置步驟](BUILD-PUBLIC.md)。以下為個人固定簽署流程。Apple Development 簽章會包含公開的開發者憑證，可能顯示姓名與帳號信箱，請勿公開散布這份個人建置。
 
-1. 請使用含 Swift、clang 及 macOS SDK 的 Xcode 工具鏈。本版在 Xcode 27.3 的 Swift 5 語言模式建置，傳送核心仍有 Swift 6 並行檢查警告。
+1. 請使用含 Swift、clang、Python 3 及 macOS SDK 的 Xcode 工具鏈。本版在 Xcode 27.3 的 Swift 5 語言模式建置，傳送核心仍有 Swift 6 並行檢查警告。
 2. 在 Xcode 的 Settings → Apple Accounts 選取團隊，從 Manage Certificates 建立 Apple Development 憑證。用 `security find-identity -v -p codesigning` 確認有可用的簽署身分。[Apple 憑證管理說明](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
 3. 在專案根目錄執行一次 `make pin-signing`。若有多張 Apple Development 憑證，使用 `make pin-signing IDENTITY=完整指紋`。只將公開憑證的指紋保存在本機的 `.signing-identity`，此檔不進入 Git。私鑰保留在鑰匙圈。
 4. 執行 `make` 建置當前架構，或 `make universal` 建置 arm64 和 x86_64 通用版。輸出在 `build/iPad USB 模式切換.app`。僅編譯或執行一般測試可用 `make binary`、`make test`，不需設定簽署。
@@ -59,8 +67,9 @@ v0.3.2 沿用 v0.3.1 的內建傳送端與偏好設定。登入啟動、全域�
 
 執行期間，小工具會依照已登錄 iPad 的連線與解鎖狀態，管理這部 Mac 的通用控制開關。這項設定會影響目前使用者的通用控制，也會影響其他鄰近裝置。選擇 **更多操作（⋯）→ 結束 iPad USB 模式切換** 時會還原先前設定。若強制結束後發現通用控制仍關閉，可到 **系統設定 → 顯示器 → 進階⋯** 重新開啟。
 
-### v0.3.2 的設定
+### v0.4.0 的設定
 
+- **一般**　選擇語言，並確認「跟隨系統」實際使用的語言。
 - **顯示器**　連線後選擇相鄰的 Mac 螢幕，再點左方、右方、上方或下方。被占用的方向會停用。在同一頁可以還原上次移動，或按「排列顯示器…」到系統設定微調。切到鏡像前，可先選擇鏡像來源。預設使用主要顯示器，指定的顯示器若離線，請重新選擇來源。
 - **畫質與效能**　保留最佳畫質、平衡、低延遲，另顯示擷取比例與目標位元率。
 - **連線資訊**　顯示串流上限、送出影格率、傳輸量、本次串流時間及傳輸重連次數。送出速率以 Mac 的成功傳送數計算，接收端的實際播放速度可能不同。桌面靜止時速率可能很低，超過三秒無新樣本會顯示「—」。複製診斷資訊不會包含裝置識別碼、桌面內容或日誌。
@@ -99,9 +108,10 @@ v0.3.2 沿用 v0.3.1 的內建傳送端與偏好設定。登入啟動、全域�
 
 | 指令 | 檢查範圍 |
 | --- | --- |
-| `make test` | USB 拓撲與插入動作、協定、桌面尺寸、排列與鏡像選擇、畫質、串流統計、重試、取消和過期回呼 |
+| `make check-localizations` | 比對五份語系資源、程式使用的鍵、格式參數與 App 名稱。封裝時會自動檢查。 |
+| `make test` | 語言判定、選擇保存、串流中切換語言、USB 拓撲與插入動作、協定、桌面尺寸、排列與鏡像選擇、畫質、串流統計、重試、取消和過期回呼 |
 | `make test-video` | 以合成影格測試 VideoToolbox，並用 Python 3 在本機回送介面模擬接收端，驗證握手、H.264 影格及斷線。無須分享真實桌面。 |
-| `make test-ui` | 在圖形工作階段繪製選單和設定測試圖，輸出至 `build/panel*.png` 及 `build/settings.png`，檢查情境按鈕、更多操作及鍵盤焦點順序。 |
+| `make test-ui` | 在圖形工作階段繪製五種語言的選單和設定測試圖，輸出至 `build/panel*.png` 及 `build/settings*.png`，檢查情境按鈕、更多操作及鍵盤焦點順序。 |
 | `make check-signing` | 確認本機固定的 Apple Development 憑證及其私鑰可以使用。 |
 | `make verify-update` | 雙向檢查已安裝 App 與建置產物的簽章和指定要求。 |
 | `make test-signing` | 驗證更新成功路徑，並用暫存副本測試錯誤指紋、檔案改動、臨時簽署、識別碼不符等拒絕情境。 |

@@ -4,7 +4,7 @@ import ServiceManagement
 
 enum ShortcutKey: String, CaseIterable {
     case none, i = "I", d = "D", u = "U", m = "M"
-    var label: String { self == .none ? "關閉" : "⌃⌥⌘" + rawValue }
+    @MainActor var label: String { self == .none ? L("action.off") : "⌃⌥⌘" + rawValue }
     func matches(code: Int, modifiers: NSEvent.ModifierFlags) -> Bool {
         let relevant: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
         return self != .none && self.code == code &&
@@ -26,7 +26,13 @@ enum ShortcutKey: String, CaseIterable {
 @objc(ODShortcut)
 final class ModeShortcut: NSObject, ObservableObject {
     @Published private(set) var key = ShortcutKey.none
-    @Published private(set) var error = ""
+    @Published private var registrationFailed = false
+    @Published private var conflict: ShortcutKey?
+    var error: String {
+        if registrationFailed { return L("shortcut.error") }
+        if let conflict { return L("shortcut.conflict", conflict.label) }
+        return ""
+    }
     @objc var onSwitch: (() -> Void)?
     private var localKeys: Any?
     private var lastSwitch = -Double.infinity
@@ -55,7 +61,7 @@ final class ModeShortcut: NSObject, ObservableObject {
             DispatchQueue.main.async { shortcut.trigger() }
             return noErr
         }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
-        guard status == noErr else { error = "無法註冊全域快捷鍵，請重啟 App。"; return }
+        guard status == noErr else { registrationFailed = true; return }
         // Some input sources deliver a key equivalent directly to the focused
         // app. Only handle events destined for our own windows, never other apps.
         localKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -86,14 +92,14 @@ final class ModeShortcut: NSObject, ObservableObject {
                                              EventHotKeyID(signature: signature, id: 1),
                                              GetApplicationEventTarget(), 0, &next)
             guard result == noErr else {
-                error = "無法使用 \(choice.label)，可能與其他 App 衝突。請選擇另一組。"
+                conflict = choice
                 return
             }
         }
         if let registered { UnregisterEventHotKey(registered) }
         registered = next
         key = choice
-        error = ""
+        conflict = nil
         UserDefaults.standard.set(choice.rawValue, forKey: "ModeHotKey")
     }
 
@@ -121,7 +127,7 @@ final class LoginSetting: ObservableObject {
             else { try SMAppService.mainApp.unregister() }
             error = ""
         } catch {
-            self.error = "無法變更登入項目。請確認已安裝 App，並檢查系統設定中的登入項目。"
+            self.error = L("login.error")
         }
         refresh()
     }
