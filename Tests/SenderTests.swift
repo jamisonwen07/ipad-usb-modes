@@ -13,9 +13,12 @@ struct SenderTests {
         let locales: [String: AppLanguage] = [
             "zh-Hant-TW": .traditional, "zh-HK": .traditional, "zh-CN": .simplified,
             "zh-Hans-SG": .simplified, "ja-JP": .japanese, "ko-KR": .korean,
-            "en-GB": .english, "fr-FR": .english
+            "es-ES": .spanish, "es-MX": .spanish, "es-419": .spanish,
+            "ru-RU": .russian, "ru-KZ": .russian, "fr-FR": .french, "fr-CA": .french,
+            "en-GB": .english, "de-DE": .english, "system": .english
         ]
         for (id, expected) in locales { precondition(AppLanguage.system.resolved(for: id) == expected) }
+        precondition(AppLanguage.system.resolved(for: nil) == .english)
         let suite = "tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -24,12 +27,14 @@ struct SenderTests {
         precondition(languages.selection == .system)
         var titles = Set<String>()
         for language in AppLanguage.allCases where language != .system {
+            precondition(language.resolved(for: "en-US") == language)
             languages.choose(language)
             let loaded = LanguageSettings(defaults: defaults)
             precondition(loaded.current == language && loaded.selection == language)
             titles.insert(loaded.text("mode.extend"))
         }
-        precondition(titles.count == 5 && titles.contains("Extend Display"))
+        precondition(titles.count == AppLanguage.allCases.count - 1)
+        precondition(titles.isSuperset(of: ["Extend Display", "Ampliar pantalla", "Расширить экран", "Étendre l’écran"]))
         print("Language resolution, persistence and bundle loading passed.")
         let records: [[String: Any]] = [
             ["DeviceID": 1, "SerialNumber": "ab12", "ConnectionType": "Network"],
@@ -154,7 +159,7 @@ struct SenderTests {
             precondition(model.statusDetail.contains(model.quality.localizedTitle))
             precondition(L("layout.moved", "Screen A", Placement.left.title).contains("Screen A"))
         }
-        precondition(translated.count == 5)
+        precondition(translated.count == AppLanguage.allCases.count - 1)
         LanguageSettings.shared.choose(previous)
         print("Live language switches preserved the active sender.")
         first.onStreamEvent?(.reconnecting)

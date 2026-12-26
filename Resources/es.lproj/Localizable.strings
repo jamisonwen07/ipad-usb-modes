@@ -1,0 +1,285 @@
+/* about */
+"about.licenses" = "Licencias…";
+"about.version" = "Versión %@ · Incluye OpenDisplay 1.37.1";
+
+/* action */
+"action.cancel" = "Cancelar";
+"action.checkLink" = "Comprobar";
+"action.enroll" = "Registrar iPad…";
+"action.off" = "Desactivado";
+"action.ok" = "Aceptar";
+"action.permissions" = "Permisos";
+"action.retry" = "Reconectar";
+"action.source" = "Elegir origen";
+"action.usb" = "Ajustes de USB";
+
+/* app */
+"app.name" = "Modos USB del iPad";
+"app.status" = "%@ · %@";
+
+/* automation */
+"automation.extend" = "Al ampliar la pantalla";
+"automation.open" = "Abrir OpenDisplay automáticamente en el iPad";
+"automation.remind" = "Mostrar un recordatorio al ampliar la pantalla";
+"automation.requirements" = "Requiere la versión completa de Xcode y un iPad enlazado por USB con el modo de desarrollador activado.";
+
+/* control */
+"control.check" = "Comprueba Control universal en Ajustes del Sistema → Pantallas → Avanzado.";
+"control.choose" = "Haz clic en + y elige el iPad en «Enlazar teclado y ratón a».";
+"control.enabled" = "Control universal activado";
+"control.failed" = "No se pudo cambiar el ajuste de Control universal";
+"control.fallback" = "Se ha vuelto a Control universal tras agotar los reintentos.";
+"control.managed" = "macOS gestiona la conexión del teclado y el ratón.";
+"control.open" = "Abrir Ajustes del Sistema → Pantallas";
+
+/* device */
+"device.hint" = "Para registrar o sustituir un iPad, conecta un solo iPad, desbloquéalo y confirma que confías en este Mac.";
+"device.locked" = "USB conectado · Bloqueado";
+"device.missing" = "iPad sin conexión USB";
+"device.reading" = "Comprobando USB…";
+"device.registered" = "iPad registrado";
+"device.trusted" = "Dispositivo de confianza";
+"device.unknown" = "USB conectado · Estado desconocido";
+"device.unlocked" = "USB conectado · Desbloqueado";
+"device.unreadable" = "Estado del iPad no disponible";
+"device.unregistered" = "Ningún iPad registrado";
+
+/* display */
+"display.afterConnect" = "Disponible al conectar";
+"display.arrange" = "Organizar pantallas…";
+"display.desktop" = "Escritorio";
+"display.manual" = "Ajuste manual";
+"display.mirrorHint" = "El iPad muestra la pantalla elegida. Selecciona «Ampliar pantalla» para cambiar el tamaño del escritorio o usar el control táctil.";
+"display.mode" = "Modo de pantalla";
+"display.offline" = "Pantalla seleccionada sin conexión";
+"display.orientation" = "Orientación";
+"display.placement" = "Posición de la pantalla";
+"display.primary" = "Pantalla principal";
+"display.rotate" = "Girar con el iPad";
+"display.size" = "Tamaño del escritorio";
+"display.source" = "Pantalla que se duplicará";
+
+/* language */
+"language.current" = "Idioma actual";
+"language.fallback" = "Si el idioma del sistema no está disponible, la app usa el inglés.";
+"language.label" = "Idioma";
+"language.note" = "El idioma cambia al instante en este Mac sin interrumpir la conexión. En el iPad, el idioma depende de OpenDisplay.";
+"language.system" = "Usar el idioma del sistema";
+
+/* layout */
+"layout.above" = "Arriba";
+"layout.anchor" = "Pantalla adyacente";
+"layout.below" = "Abajo";
+"layout.blocked" = "Este lado está ocupado. Elige otro.";
+"layout.failed" = "macOS no pudo aplicar la posición. Comprueba la disposición de las pantallas.";
+"layout.hint" = "Conecta el iPad como pantalla ampliada para situarlo a la izquierda, a la derecha, encima o debajo de otra pantalla.";
+"layout.left" = "Izquierda";
+"layout.map" = "Disposición actual de las pantallas";
+"layout.missing" = "Conecta el iPad como pantalla ampliada y comprueba que la pantalla adyacente esté conectada.";
+"layout.move" = "Mover el iPad";
+"layout.moveHint" = "Mover el iPad con respecto a %1$@ (%2$@)";
+"layout.moved" = "Posición del iPad con respecto a %1$@ · %2$@";
+"layout.occupied" = "Otra pantalla ocupa este lado";
+"layout.restored" = "Se ha restaurado la posición de la pantalla.";
+"layout.right" = "Derecha";
+"layout.undo" = "Deshacer movimiento";
+"layout.undoError" = "No se pudo deshacer el movimiento. Comprueba la disposición de las pantallas.";
+
+/* login */
+"login.approve" = "Permite que esta app se abra al iniciar sesión en Ajustes del Sistema.";
+"login.error" = "No se pudieron modificar los ítems de inicio. Comprueba que la app esté instalada y revisa los ítems de inicio en Ajustes del Sistema.";
+"login.open" = "Abrir ítems de inicio…";
+"login.startup" = "Inicio";
+"login.toggle" = "Abrir al iniciar sesión";
+
+/* mode */
+"mode.control" = "Control universal";
+"mode.extend" = "Ampliar pantalla";
+"mode.mirror" = "Duplicar pantalla";
+
+/* page */
+"page.about" = "Acerca de";
+"page.automation" = "Automatización";
+"page.details" = "Detalles de conexión";
+"page.device" = "Dispositivo y USB";
+"page.display" = "Pantallas";
+"page.general" = "General";
+"page.permissions" = "Permisos";
+"page.quality" = "Calidad y rendimiento";
+"page.shortcut" = "Atajo de teclado";
+
+/* panel */
+"panel.attention" = "%@, se requiere tu atención";
+"panel.checking" = "Comprobando el iPad…";
+"panel.controlHint" = "Usa el teclado y el ratón del Mac en el iPad";
+"panel.detailsHint" = "Consulta los fotogramas por segundo, el caudal de datos y la duración de la sesión en tiempo real";
+"panel.extendHint" = "Amplía el escritorio del Mac al iPad con OpenDisplay";
+"panel.linkHint" = "Comprueba la conexión del teclado y el ratón en Ajustes del Sistema → Pantallas";
+"panel.mode" = "Modo del iPad";
+"panel.more" = "Más acciones";
+"panel.quit" = "Salir de Modos USB del iPad";
+"panel.reading" = "Consultando el estado del iPad…";
+"panel.settings" = "Ajustes…";
+"panel.settingsHint" = "Configura el idioma, las pantallas, el USB, la automatización, los atajos y los permisos";
+
+/* permissions */
+"permissions.access" = "Accesibilidad";
+"permissions.accessHint" = "Opcional. Controla el escritorio ampliado tocando la pantalla del iPad.";
+"permissions.allow" = "Permitir…";
+"permissions.allowNamed" = "Permitir «%@»";
+"permissions.granted" = "Permitido";
+"permissions.record" = "Grabación de pantalla";
+"permissions.recordHint" = "Necesario para enviar la imagen de la pantalla al iPad.";
+"permissions.view" = "Ver permisos";
+
+/* plug */
+"plug.label" = "Al conectar el iPad registrado";
+"plug.last" = "Usar el último modo";
+"plug.manual" = "Esperar a que elija";
+"plug.note" = "Se aplicará al volver a conectar el iPad o abrir la app. Desbloquea el iPad para conectar. La selección manual tiene prioridad.";
+"plug.wait" = "La próxima vez que conectes el iPad o abras la app, elige un modo en la barra de menús.";
+
+/* quality */
+"quality.balanced" = "Equilibrada";
+"quality.balancedHint" = "Reduce la resolución para equilibrar la nitidez y la fluidez.";
+"quality.best" = "Máxima calidad";
+"quality.bestHint" = "Conserva los detalles finos para facilitar la lectura.";
+"quality.bitrate" = "Tasa de bits objetivo predeterminada";
+"quality.fast" = "Baja latencia";
+"quality.fastHint" = "Reduce el retardo. El texto y las imágenes pueden perder nitidez.";
+"quality.label" = "Calidad";
+"quality.note" = "Al cambiar la calidad se reinicia la transmisión. La resolución y el códec dependen de los dispositivos.";
+"quality.scale" = "Escala de captura";
+"quality.stream" = "Transmisión por USB";
+
+/* receiver */
+"receiver.check" = "Mantén la conexión USB y comprueba que OpenDisplay esté abierto en el iPad.";
+"receiver.install" = "Comprueba que OpenDisplay esté instalado en el iPad o ábrelo manualmente.";
+"receiver.launchFailed" = "Xcode no pudo abrir la app. Ábrela manualmente en el iPad.";
+"receiver.launching" = "Abriendo OpenDisplay en el iPad…";
+"receiver.noXcode" = "No se encontró Xcode. Abre OpenDisplay manualmente en el iPad.";
+"receiver.pair" = "Abre la app manualmente o comprueba que el iPad esté desbloqueado, enlazado por USB y en modo de desarrollador.";
+"receiver.waiting" = "Esperando al iPad…";
+
+/* reminder */
+"reminder.done" = "Entendido";
+"reminder.hint" = "Desbloquea el iPad y mantén el cable USB conectado. El escritorio se ampliará automáticamente al abrir OpenDisplay.";
+"reminder.suppress" = "No volver a mostrar";
+
+/* retry */
+"retry.count" = "Reintentos automáticos (%@)";
+"retry.failure" = "Si falla la conexión de la pantalla ampliada";
+"retry.fallback" = "Volver a Control universal tras el último intento";
+"retry.interval" = "Intervalo entre intentos";
+"retry.limit" = "Reintentos automáticos";
+"retry.note" = "OpenDisplay intenta restablecer la conexión primero. El temporizador se inicia tras un fallo o 35 segundos de espera. Los reintentos cesan si el iPad está bloqueado, faltan permisos o dejas de compartir la pantalla.";
+"retry.seconds" = "%@ segundos";
+"retry.times" = "%@";
+
+/* settings */
+"settings.title" = "Ajustes de Modos USB del iPad";
+
+/* setup */
+"setup.connect" = "Conecta un solo iPad de confianza";
+"setup.enroll" = "Registrar iPad";
+"setup.hint" = "Conecta un solo iPad por USB, desbloquéalo y confirma que confías en este Mac. Una vez registrado, cambia de modo desde la barra de menús del Mac. El encendido automático de la pantalla por USB está desactivado de forma predeterminada.";
+"setup.later" = "Más tarde";
+"setup.onlyOne" = "Desbloquea el iPad y comprueba que sea el único iPad conectado a tu Mac por USB.";
+"setup.title" = "Configurar Modos USB del iPad";
+
+/* shortcut */
+"shortcut.conflict" = "Es posible que otra app ya use %@. Elige otro atajo.";
+"shortcut.error" = "No se pudo registrar el atajo global. Reinicia la app.";
+"shortcut.global" = "Atajo global";
+"shortcut.note" = "En cualquier app, pulsa Control, Opción, Comando y la letra elegida para cambiar de modo. Solo se registra este atajo. No se necesita permiso para supervisar la entrada.";
+"shortcut.toggle" = "Alternar entre pantalla y control";
+
+/* size */
+"size.default" = "Por omisión";
+"size.large" = "Texto más grande";
+"size.native" = "Nativa";
+"size.space" = "Más espacio";
+
+/* status */
+"status.cable" = "Conecta el iPad registrado con un cable USB de datos.";
+"status.choose" = "Elige un modo";
+"status.connect" = "Conecta el iPad";
+"status.enroll" = "Primero registra el iPad";
+"status.enrollHint" = "Conecta y desbloquea un iPad de confianza.";
+"status.extended" = "Pantalla ampliada conectada";
+"status.failed" = "No se puede enviar el vídeo";
+"status.failedHint" = "Revisa el permiso de grabación de pantalla y OpenDisplay en el iPad. Vuelve a intentarlo.";
+"status.idle" = "Sin conexión";
+"status.idleHint" = "Conecta y desbloquea el iPad registrado y elige «Ampliar pantalla».";
+"status.keepUnlocked" = "Mantén el iPad desbloqueado y conectado por USB.";
+"status.manual" = "El cambio automático al conectar por USB está desactivado.";
+"status.mirror" = "Duplicando pantalla";
+"status.open" = "Abre OpenDisplay en el iPad";
+"status.openHint" = "Mantén el cable USB conectado y OpenDisplay en primer plano en el iPad.";
+"status.paused" = "Se ha dejado de compartir la pantalla";
+"status.permission" = "Se requiere grabación de pantalla";
+"status.permissionHint" = "Permite la grabación para enviar la imagen al iPad.";
+"status.preparing" = "Ampliando el escritorio…";
+"status.preparingMirror" = "Preparando la duplicación…";
+"status.reconnecting" = "USB desconectado. Reconectando…";
+"status.recovering" = "Reanudando la captura de pantalla…";
+"status.resume" = "Elige «Reconectar» para reanudar.";
+"status.retryHint" = "Comprueba OpenDisplay en el iPad o vuelve a conectar manualmente.";
+"status.sourceMissing" = "Pantalla sin conexión. Elige otra pantalla para duplicarla.";
+"status.trust" = "Desbloquea el iPad y confirma que confías en este Mac.";
+"status.unknown" = "No se pudo comprobar el bloqueo";
+"status.unlock" = "Desbloquea el iPad";
+"status.unlockHint" = "Al desbloquear el iPad se reanudará el modo elegido.";
+"status.unreadable" = "No se pudo leer el estado del iPad";
+"status.unsupported" = "Esta versión de macOS no puede consultar el estado del iPad.";
+
+/* stream */
+"stream.codec" = "Códec de vídeo";
+"stream.copied" = "Copiado";
+"stream.copy" = "Copiar diagnóstico";
+"stream.duration" = "Duración";
+"stream.fps" = "Fotogramas enviados por segundo";
+"stream.limit" = "Límite de fotogramas por segundo";
+"stream.note" = "Los FPS indican cuántos fotogramas envía el Mac por segundo. El valor baja si la imagen está quieta. Un guion indica que no hay datos recientes.";
+"stream.rate" = "Velocidad de transmisión";
+"stream.reconnects" = "Reconexiones";
+"stream.resolution" = "Resolución de la transmisión";
+"stream.session" = "Sesión actual";
+"stream.size" = "%@ × %@ pt";
+"stream.status" = "Estado";
+"stream.transport" = "Conexión";
+
+/* wake */
+"wake.changed" = "El puerto USB ha cambiado. Repite la prueba de activación.";
+"wake.checkHub" = "Comprueba que uhubctl esté instalado, que el iPad esté conectado por USB y que el concentrador permita controlar la alimentación de cada puerto por separado. También puedes activar el iPad con el botón de encendido.";
+"wake.checking" = "Comprobando el puerto USB del iPad…";
+"wake.confirm" = "Se ha cortado y restablecido la alimentación del puerto seleccionado. Si la pantalla de bloqueo se iluminó sola, elige «Sí, activar» para guardar este puerto.";
+"wake.disable" = "Desactivar el encendido automático de la pantalla por USB";
+"wake.enable" = "Probar y activar el encendido automático de la pantalla por USB";
+"wake.enabled" = "Activado";
+"wake.failed" = "Falló la prueba de activación por USB";
+"wake.failedHint" = "Comprueba que el iPad siga conectado al puerto elegido y que estuviera bloqueado antes de la prueba. Si no se ha reconectado, desconecta el cable USB y vuelve a conectarlo.";
+"wake.instructions" = "%@\n\nBloquea el iPad, espera a que la pantalla se apague y haz clic en «Probar». Solo se cortará la alimentación de este puerto durante unos dos segundos y luego se restablecerá. Usa el mismo cable y puerto USB durante toda la prueba.";
+"wake.lit" = "¿Se ha iluminado la pantalla de bloqueo del iPad?";
+"wake.manual" = "Activación por USB desactivada. Activa el iPad manualmente y repite la prueba.";
+"wake.no" = "No, dejar desactivado";
+"wake.noPort" = "No se encontró ningún puerto USB del iPad con control de alimentación independiente";
+"wake.note" = "Al cambiar de modo con el iPad bloqueado, se corta brevemente la alimentación de este puerto USB y se restablece para activar la pantalla. Tendrás que desbloquear el iPad.";
+"wake.off" = "Desactivado";
+"wake.port" = "USB %@ / %@ · Puerto %@";
+"wake.powerRestored" = "Alimentación USB restablecida. Desbloquea el iPad.";
+"wake.requirements" = "Requiere uhubctl y un concentrador con control de alimentación por puerto. Evita usar esta función durante copias de seguridad, sincronizaciones o actualizaciones. Repite la prueba si cambias de puerto.";
+"wake.stay" = "Mantén el iPad conectado a este puerto USB.";
+"wake.test" = "Probar";
+"wake.testEnable" = "Probar y activar…";
+"wake.testTitle" = "Probar la activación del iPad por USB";
+"wake.title" = "Encendido automático de la pantalla por USB";
+"wake.unlock" = "Desbloquea el iPad cuando se ilumine la pantalla.";
+"wake.verifyAgain" = "Volver a comprobar el puerto USB";
+"wake.verifying" = "Verificando el puerto USB…";
+"wake.waking" = "Activando el iPad…";
+"wake.yes" = "Sí, activar";
+
+/* xcode */
+"xcode.required" = "Se requiere la versión completa de Xcode";
+"xcode.setup" = "Instala y abre Xcode, enlaza el iPad por USB y activa el modo de desarrollador en el iPad antes de activar esta función.";

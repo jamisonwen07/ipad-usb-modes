@@ -1,4 +1,4 @@
-"""Validate the five packaged languages, including deferred AppKit status keys."""
+"""Validate all packaged languages, including deferred AppKit status keys."""
 import json
 from pathlib import Path
 import plistlib

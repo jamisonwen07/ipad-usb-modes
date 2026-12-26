@@ -3,6 +3,7 @@ import Combine
 
 enum AppLanguage: String, CaseIterable {
     case system, traditional = "zh-Hant", simplified = "zh-Hans", english = "en", japanese = "ja", korean = "ko"
+    case spanish = "es", russian = "ru", french = "fr"
 
     /// Always show each language in its own script so the user can switch back.
     @MainActor var title: String {
@@ -13,18 +14,21 @@ enum AppLanguage: String, CaseIterable {
         case .english: return "English"
         case .japanese: return "日本語"
         case .korean: return "한국어"
+        case .spanish: return "Español"
+        case .russian: return "Русский"
+        case .french: return "Français"
         }
     }
 
     func resolved(for identifier: String?) -> Self {
         guard self == .system else { return self }
         let language = Locale.Language(identifier: identifier ?? "en")
-        switch language.languageCode?.identifier {
-        case "zh": return language.script?.identifier == "Hant" ? .traditional : .simplified
-        case "ja": return .japanese
-        case "ko": return .korean
-        default: return .english
+        guard let code = language.languageCode?.identifier else { return .english }
+        if code == "zh" {
+            return language.script?.identifier == "Hant" ? .traditional : .simplified
         }
+        guard let match = Self(rawValue: code), match != .system else { return .english }
+        return match
     }
 }
 

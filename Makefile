@@ -78,7 +78,7 @@ $(OBJ)/panel-tests: Tests/PanelTests.m $(OBJ)/ModePanel.o $(OBJ)/Sender.o
 	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -framework AppKit $(OBJ)/PanelTests.o $(OBJ)/ModePanel.o $(OBJ)/Sender.o -o $@
 
 test-ui: $(OBJ)/panel-tests
-	@for lang in zh-Hant zh-Hans en ja ko; do $(OBJ)/panel-tests -AppLanguage $$lang || exit 1; done
+	@for lang in $(basename $(notdir $(wildcard Resources/*.lproj))); do $(OBJ)/panel-tests -AppLanguage $$lang || exit 1; done
 
 .PHONY: check-localizations test-resources
 check-localizations:

@@ -19,6 +19,11 @@ Open **Settings… → General → Language**. **Follow System** is the default.
 | English | English |
 | Japanese | 日本語 |
 | Korean | 한국어 |
+| Spanish | Español |
+| Russian | Русский |
+| French | Français |
+
+**Spanish, Russian and French** are available on the `main` branch. To use them, [build the app from the current source](BUILD-PUBLIC.md). The v0.4.0 download below includes the original five languages.
 
 Switching languages updates the Mac menu, settings, connection status, prompts and diagnostic labels immediately. Your current session stays connected. The selection is saved locally and works offline. macOS manages system dialogs, and the iPad receiver controls its own language.
 
@@ -95,10 +100,10 @@ After upgrading in place, check the GUI app’s startup log for `screenRecording
 
 | Command | Coverage |
 | --- | --- |
-| `make check-localizations` | Five language tables, key coverage, format arguments and localized app names. Also runs during packaging. |
+| `make check-localizations` | All language tables, key coverage, format arguments and localized app names. Also runs during packaging. |
 | `make test` | Language selection and persistence, live switching, USB, protocol, display layout, mirroring, quality, metrics, retries and cancellation. |
 | `make test-video` | Synthetic H.264 and HEVC encoding and a local Python receiver test for handshake, frames and disconnect. |
-| `make test-ui` | Renders five languages in a graphical session and checks panel actions and keyboard order. Images are saved to `build/panel*.png` and `build/settings*.png`. |
+| `make test-ui` | Renders every supported language in a graphical session and checks panel actions and keyboard order. Images are saved to `build/panel*.png` and `build/settings*.png`. |
 | `make check-signing` | Availability of the pinned identity. |
 | `make verify-update` | Installed and candidate signature compatibility. |
 | `make test-signing` | Valid update and rejection of invalid fingerprints, altered files, ad hoc signing and mismatched identifiers. |

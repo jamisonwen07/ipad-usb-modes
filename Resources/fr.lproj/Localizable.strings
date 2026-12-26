@@ -1,0 +1,285 @@
+/* about */
+"about.licenses" = "Licences…";
+"about.version" = "Version %@ · Inclut OpenDisplay 1.37.1";
+
+/* action */
+"action.cancel" = "Annuler";
+"action.checkLink" = "Vérifier";
+"action.enroll" = "Enregistrer l’iPad…";
+"action.off" = "Désactivé";
+"action.ok" = "OK";
+"action.permissions" = "Autorisations";
+"action.retry" = "Reconnecter";
+"action.source" = "Choisir la source";
+"action.usb" = "Réglages USB";
+
+/* app */
+"app.name" = "Modes USB de l’iPad";
+"app.status" = "%@ · %@";
+
+/* automation */
+"automation.extend" = "Lors de l’extension de l’écran";
+"automation.open" = "Ouvrir automatiquement OpenDisplay sur l’iPad";
+"automation.remind" = "Afficher un rappel lors de l’extension de l’écran";
+"automation.requirements" = "La version complète de Xcode est requise. Jumelez l’iPad via USB et activez le mode développeur sur l’iPad.";
+
+/* control */
+"control.check" = "Vérifiez la commande universelle dans Réglages Système → Moniteurs → Avancé.";
+"control.choose" = "Cliquez sur + et sélectionnez l’iPad sous « Lier le clavier et la souris à ».";
+"control.enabled" = "Commande universelle activée";
+"control.failed" = "Impossible de modifier la commande universelle";
+"control.fallback" = "Retour à la commande universelle après l’échec des tentatives de connexion.";
+"control.managed" = "macOS gère la liaison du clavier et de la souris.";
+"control.open" = "Ouvrir Réglages Système → Moniteurs";
+
+/* device */
+"device.hint" = "Pour enregistrer ou remplacer un iPad, connectez un seul iPad, déverrouillez-le et confirmez que vous faites confiance à ce Mac.";
+"device.locked" = "USB connecté · iPad verrouillé";
+"device.missing" = "iPad non connecté en USB";
+"device.reading" = "Vérification de la connexion USB…";
+"device.registered" = "iPad enregistré";
+"device.trusted" = "Appareil de confiance";
+"device.unknown" = "USB connecté · État inconnu";
+"device.unlocked" = "USB connecté · iPad déverrouillé";
+"device.unreadable" = "État de l’iPad indisponible";
+"device.unregistered" = "Aucun iPad enregistré";
+
+/* display */
+"display.afterConnect" = "Disponible après connexion";
+"display.arrange" = "Disposer les moniteurs…";
+"display.desktop" = "Bureau";
+"display.manual" = "Réglage manuel";
+"display.mirrorHint" = "L’iPad affiche l’écran sélectionné. Choisissez « Étendre l’écran » pour redimensionner le bureau ou utiliser les commandes tactiles.";
+"display.mode" = "Mode d’affichage";
+"display.offline" = "Écran sélectionné déconnecté";
+"display.orientation" = "Orientation";
+"display.placement" = "Position de l’écran";
+"display.primary" = "Moniteur principal";
+"display.rotate" = "Suivre la rotation de l’iPad";
+"display.size" = "Taille du bureau";
+"display.source" = "Écran à recopier";
+
+/* language */
+"language.current" = "Langue actuelle";
+"language.fallback" = "Si la langue du système n’est pas disponible, l’app utilise l’anglais.";
+"language.label" = "Langue";
+"language.note" = "La langue change immédiatement sur ce Mac sans interrompre la connexion. Sur l’iPad, la langue dépend d’OpenDisplay.";
+"language.system" = "Langue du système";
+
+/* layout */
+"layout.above" = "En haut";
+"layout.anchor" = "Écran adjacent";
+"layout.below" = "En bas";
+"layout.blocked" = "Ce côté est occupé. Choisissez-en un autre.";
+"layout.failed" = "macOS n’a pas pu appliquer cette position. Vérifiez la disposition des moniteurs.";
+"layout.hint" = "Étendez le bureau à l’iPad pour le placer à gauche, à droite, au-dessus ou au-dessous d’un autre écran.";
+"layout.left" = "À gauche";
+"layout.map" = "Disposition actuelle des moniteurs";
+"layout.missing" = "Étendez le bureau à l’iPad et vérifiez que l’écran adjacent est connecté.";
+"layout.move" = "Déplacer l’iPad";
+"layout.moveHint" = "Déplacer l’iPad par rapport à %1$@ (%2$@)";
+"layout.moved" = "Position de l’iPad par rapport à %1$@ · %2$@";
+"layout.occupied" = "Un autre écran occupe ce côté";
+"layout.restored" = "Position de l’écran rétablie.";
+"layout.right" = "À droite";
+"layout.undo" = "Annuler le déplacement";
+"layout.undoError" = "Impossible d’annuler le déplacement. Vérifiez la disposition des moniteurs.";
+
+/* login */
+"login.approve" = "Autorisez l’ouverture de cette app à la connexion dans Réglages Système.";
+"login.error" = "Impossible de modifier les éléments d’ouverture. Vérifiez que l’app est installée et consultez les éléments d’ouverture dans Réglages Système.";
+"login.open" = "Afficher les éléments d’ouverture…";
+"login.startup" = "Démarrage";
+"login.toggle" = "Ouvrir à la connexion";
+
+/* mode */
+"mode.control" = "Commande universelle";
+"mode.extend" = "Étendre l’écran";
+"mode.mirror" = "Recopier l’écran";
+
+/* page */
+"page.about" = "À propos";
+"page.automation" = "Automatisation";
+"page.details" = "Détails de la connexion";
+"page.device" = "Appareil et USB";
+"page.display" = "Moniteurs";
+"page.general" = "Général";
+"page.permissions" = "Autorisations";
+"page.quality" = "Qualité et performances";
+"page.shortcut" = "Raccourci clavier";
+
+/* panel */
+"panel.attention" = "%@, intervention requise";
+"panel.checking" = "Vérification de l’iPad…";
+"panel.controlHint" = "Utilisez le clavier et la souris du Mac sur l’iPad";
+"panel.detailsHint" = "Consultez la fréquence d’images, le débit et la durée de la session en temps réel";
+"panel.extendHint" = "Étendez le bureau du Mac à l’iPad avec OpenDisplay";
+"panel.linkHint" = "Vérifiez la liaison du clavier et de la souris dans Réglages Système → Moniteurs";
+"panel.mode" = "Mode de l’iPad";
+"panel.more" = "Autres actions";
+"panel.quit" = "Quitter Modes USB de l’iPad";
+"panel.reading" = "Lecture de l’état de l’iPad…";
+"panel.settings" = "Réglages…";
+"panel.settingsHint" = "Réglez la langue, les moniteurs, l’USB, l’automatisation, les raccourcis et les autorisations";
+
+/* permissions */
+"permissions.access" = "Accessibilité";
+"permissions.accessHint" = "Facultatif. Permet de contrôler le bureau étendu en touchant l’écran de l’iPad.";
+"permissions.allow" = "Autoriser…";
+"permissions.allowNamed" = "Autoriser « %@ »";
+"permissions.granted" = "Autorisé";
+"permissions.record" = "Enregistrement de l’écran";
+"permissions.recordHint" = "Nécessaire pour transmettre le contenu de l’écran à l’iPad.";
+"permissions.view" = "Voir les autorisations";
+
+/* plug */
+"plug.label" = "À la connexion de l’iPad enregistré";
+"plug.last" = "Dernier mode utilisé";
+"plug.manual" = "Choix manuel";
+"plug.note" = "Le réglage s’appliquera à la prochaine connexion ou au prochain lancement. Déverrouillez l’iPad pour le connecter. Le choix manuel est prioritaire.";
+"plug.wait" = "À la prochaine connexion de l’iPad ou au prochain lancement de l’app, choisissez un mode dans la barre des menus.";
+
+/* quality */
+"quality.balanced" = "Équilibrée";
+"quality.balancedHint" = "Réduit la résolution pour équilibrer netteté et fluidité.";
+"quality.best" = "Qualité optimale";
+"quality.bestHint" = "Préserve la netteté des détails pour faciliter la lecture.";
+"quality.bitrate" = "Débit cible par défaut";
+"quality.fast" = "Faible latence";
+"quality.fastHint" = "Réduit le décalage. Le texte et les images peuvent perdre en netteté.";
+"quality.label" = "Qualité";
+"quality.note" = "La diffusion redémarre si vous modifiez la qualité. La résolution et le codec dépendent des appareils.";
+"quality.scale" = "Échelle de capture";
+"quality.stream" = "Diffusion via USB";
+
+/* receiver */
+"receiver.check" = "Gardez le câble USB branché et vérifiez qu’OpenDisplay est ouvert sur l’iPad.";
+"receiver.install" = "Vérifiez qu’OpenDisplay est installé sur l’iPad ou ouvrez-le manuellement.";
+"receiver.launchFailed" = "Xcode n’a pas pu lancer l’app. Ouvrez-la manuellement sur l’iPad.";
+"receiver.launching" = "Ouverture d’OpenDisplay sur l’iPad…";
+"receiver.noXcode" = "Xcode introuvable. Ouvrez OpenDisplay manuellement sur l’iPad.";
+"receiver.pair" = "Ouvrez l’app manuellement ou vérifiez que l’iPad est déverrouillé, jumelé via USB et en mode développeur.";
+"receiver.waiting" = "En attente de l’iPad…";
+
+/* reminder */
+"reminder.done" = "Compris";
+"reminder.hint" = "Déverrouillez l’iPad et laissez le câble USB branché. Le bureau s’étendra automatiquement à l’ouverture d’OpenDisplay.";
+"reminder.suppress" = "Ne plus afficher";
+
+/* retry */
+"retry.count" = "Nouvelles tentatives automatiques (%@)";
+"retry.failure" = "En cas d’échec de la connexion à l’écran étendu";
+"retry.fallback" = "Revenir à la commande universelle après la dernière tentative";
+"retry.interval" = "Intervalle entre les tentatives";
+"retry.limit" = "Tentatives automatiques";
+"retry.note" = "OpenDisplay tente d’abord de rétablir la connexion. Le décompte commence après un échec ou 35 secondes d’attente. Les tentatives cessent si l’iPad est verrouillé, si une autorisation manque ou si vous arrêtez le partage.";
+"retry.seconds" = "%@ secondes";
+"retry.times" = "%@";
+
+/* settings */
+"settings.title" = "Réglages de Modes USB de l’iPad";
+
+/* setup */
+"setup.connect" = "Connectez un seul iPad de confiance";
+"setup.enroll" = "Enregistrer l’iPad";
+"setup.hint" = "Connectez un seul iPad par USB, déverrouillez-le et confirmez que vous faites confiance à ce Mac. Une fois l’iPad enregistré, changez de mode dans la barre des menus du Mac. Le réveil automatique par USB est désactivé par défaut.";
+"setup.later" = "Plus tard";
+"setup.onlyOne" = "Déverrouillez l’iPad et vérifiez qu’il s’agit du seul iPad connecté au Mac par USB.";
+"setup.title" = "Configurer Modes USB de l’iPad";
+
+/* shortcut */
+"shortcut.conflict" = "Une autre app utilise peut-être le raccourci %@. Choisissez-en un autre.";
+"shortcut.error" = "Impossible d’enregistrer le raccourci global. Relancez l’app.";
+"shortcut.global" = "Raccourci global";
+"shortcut.note" = "Dans n’importe quelle app, appuyez sur Contrôle, Option, Commande et la lettre choisie pour changer de mode. Seul ce raccourci est enregistré. Aucune autorisation de surveillance de la saisie n’est requise.";
+"shortcut.toggle" = "Basculer entre les modes écran et commande";
+
+/* size */
+"size.default" = "Par défaut";
+"size.large" = "Texte plus grand";
+"size.native" = "Résolution native";
+"size.space" = "Plus d’espace";
+
+/* status */
+"status.cable" = "Connectez l’iPad enregistré avec un câble USB de données.";
+"status.choose" = "Choisissez un mode";
+"status.connect" = "Connectez l’iPad";
+"status.enroll" = "Enregistrez d’abord l’iPad";
+"status.enrollHint" = "Connectez et déverrouillez un iPad de confiance.";
+"status.extended" = "Écran étendu connecté";
+"status.failed" = "Échec de l’envoi de la vidéo";
+"status.failedHint" = "Vérifiez l’autorisation d’enregistrer l’écran et OpenDisplay sur l’iPad, puis réessayez.";
+"status.idle" = "Non connecté";
+"status.idleHint" = "Connectez et déverrouillez l’iPad enregistré, puis sélectionnez « Étendre l’écran ».";
+"status.keepUnlocked" = "Gardez l’iPad déverrouillé et connecté en USB.";
+"status.manual" = "Le changement automatique de mode à la connexion USB est désactivé.";
+"status.mirror" = "Recopie de l’écran en cours";
+"status.open" = "Ouvrez OpenDisplay sur l’iPad";
+"status.openHint" = "Laissez le câble USB branché et gardez OpenDisplay au premier plan sur l’iPad.";
+"status.paused" = "Partage d’écran arrêté";
+"status.permission" = "Autorisez l’enregistrement de l’écran";
+"status.permissionHint" = "Cette autorisation permet d’afficher le contenu de l’écran sur l’iPad.";
+"status.preparing" = "Extension du bureau…";
+"status.preparingMirror" = "Préparation de la recopie d’écran…";
+"status.reconnecting" = "USB déconnecté. Reconnexion…";
+"status.recovering" = "Reprise de la capture d’écran…";
+"status.resume" = "Choisissez « Reconnecter » pour reprendre.";
+"status.retryHint" = "Vérifiez OpenDisplay sur l’iPad ou rétablissez la connexion manuellement.";
+"status.sourceMissing" = "Écran déconnecté. Choisissez un autre écran à recopier.";
+"status.trust" = "Déverrouillez l’iPad et confirmez que vous faites confiance à ce Mac.";
+"status.unknown" = "État de verrouillage inconnu";
+"status.unlock" = "Déverrouillez l’iPad";
+"status.unlockHint" = "Le mode sélectionné reprendra au déverrouillage.";
+"status.unreadable" = "Impossible de lire l’état de l’iPad";
+"status.unsupported" = "Cette version de macOS ne peut pas lire l’état de l’iPad.";
+
+/* stream */
+"stream.codec" = "Codec vidéo";
+"stream.copied" = "Copié";
+"stream.copy" = "Copier le diagnostic";
+"stream.duration" = "Durée";
+"stream.fps" = "Images envoyées par seconde";
+"stream.limit" = "Fréquence d’images maximale";
+"stream.note" = "Les FPS indiquent le nombre d’images envoyées par le Mac chaque seconde. Ce nombre baisse si l’image reste fixe. Un tiret indique l’absence de données récentes.";
+"stream.rate" = "Débit";
+"stream.reconnects" = "Reconnexions";
+"stream.resolution" = "Résolution du flux";
+"stream.session" = "Session en cours";
+"stream.size" = "%@ × %@ pt";
+"stream.status" = "État";
+"stream.transport" = "Connexion";
+
+/* wake */
+"wake.changed" = "Le port USB a changé. Testez à nouveau le réveil.";
+"wake.checkHub" = "Vérifiez qu’uhubctl est installé, que l’iPad est connecté en USB et que le concentrateur permet de gérer l’alimentation de chaque port séparément. Vous pouvez aussi réveiller l’iPad avec le bouton d’alimentation.";
+"wake.checking" = "Vérification du port USB de l’iPad…";
+"wake.confirm" = "L’alimentation du port sélectionné a été coupée puis rétablie. Si l’écran verrouillé s’est allumé tout seul, choisissez « Oui, activer » pour enregistrer ce port.";
+"wake.disable" = "Désactiver le réveil automatique par USB";
+"wake.enable" = "Tester et activer le réveil automatique par USB";
+"wake.enabled" = "Activé";
+"wake.failed" = "Échec du test de réveil par USB";
+"wake.failedHint" = "Vérifiez que l’iPad est toujours branché au port choisi et qu’il était verrouillé avant le test. Si la connexion n’a pas été rétablie, débranchez puis rebranchez le câble USB.";
+"wake.instructions" = "%@\n\nVerrouillez l’iPad, attendez que l’écran s’éteigne, puis cliquez sur « Tester ». Seule l’alimentation de ce port sera coupée pendant environ deux secondes, puis rétablie. Gardez le même câble et le même port USB pendant tout le test.";
+"wake.lit" = "L’écran verrouillé de l’iPad s’est-il allumé ?";
+"wake.manual" = "Réveil par USB désactivé. Réveillez l’iPad manuellement et refaites le test.";
+"wake.no" = "Non, laisser désactivé";
+"wake.noPort" = "Aucun port USB de l’iPad avec commande d’alimentation individuelle détecté";
+"wake.note" = "Si vous changez de mode lorsque l’iPad est verrouillé, l’alimentation de ce port USB est brièvement coupée puis rétablie pour réveiller l’écran. Vous devez déverrouiller l’iPad vous-même.";
+"wake.off" = "Désactivé";
+"wake.port" = "USB %@ / %@ · Port %@";
+"wake.powerRestored" = "Alimentation USB rétablie. Déverrouillez l’iPad.";
+"wake.requirements" = "Nécessite uhubctl et un concentrateur permettant de couper l’alimentation de chaque port séparément. Évitez tout réveil pendant les sauvegardes, les synchronisations ou les mises à jour. Refaites le test si vous changez de port.";
+"wake.stay" = "Laissez l’iPad branché à ce port USB.";
+"wake.test" = "Tester";
+"wake.testEnable" = "Tester et activer…";
+"wake.testTitle" = "Tester le réveil de l’iPad par USB";
+"wake.title" = "Réveil automatique par USB";
+"wake.unlock" = "Déverrouillez l’iPad lorsque l’écran s’allume.";
+"wake.verifyAgain" = "Revérifier le port USB";
+"wake.verifying" = "Vérification du port USB…";
+"wake.waking" = "Réveil de l’iPad…";
+"wake.yes" = "Oui, activer";
+
+/* xcode */
+"xcode.required" = "Version complète de Xcode requise";
+"xcode.setup" = "Avant d’activer cette fonction, installez et ouvrez Xcode, jumelez l’iPad via USB et activez le mode développeur sur l’iPad.";
