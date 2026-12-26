@@ -1,6 +1,6 @@
 # OpenDisplay 維護
 
-上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.3.1 使用 v1.37.1，對應協定版本 3。
+上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.3.2 使用 v1.37.1，對應協定版本 3。
 
 | 位置 | 作用 |
 | --- | --- |

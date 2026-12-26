@@ -4,16 +4,18 @@
 
 iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接且已信任這部 Mac 的 iPad，在 OpenDisplay 延伸螢幕與 Apple 通用控制之間切換。選單列圖示會顯示目前選取的模式。iPad 解鎖後，小工具才會準備所選模式的連線。
 
-**v0.3.1** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定採用繁體中文，iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
+**v0.3.2** 內建 [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1) 的 Mac 傳送端。Mac 只需安裝這一個 App。選單與傳送端設定採用繁體中文，iPad 繼續使用官方 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)，其語言由官方 App 決定。
 
 ## 安裝與升級
 
-1. 結束舊版小工具。如果 Mac 已經開啟獨立版 OpenDisplay，請先結束它，以免兩個傳送端同時嘗試連上同一台 iPad。新版不會控制或移除獨立版。
-2. 打開 `iPad-USB-Mode-Switch-v0.3.1-universal.dmg`，把 **iPad USB 模式切換.app** 拖入「應用程式」，再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
-3. 在選單列選 **設定…**，按 **系統權限 → 螢幕錄製 → 允許…**。請授權「iPad USB 模式切換」本身。若系統要求重新開啟，請結束後再啟動。只有要從 iPad 觸控操作延伸桌面時，才需要授予 **輔助使用**。
-4. 用資料線連接 iPad，信任 Mac 並解鎖。首次使用請選 **更多操作（⋯）→ 登錄 iPad…**，再選 **延伸螢幕**，讓 iPad 上的 OpenDisplay 保持在前景。一般使用不需要 Xcode。
+[下載 v0.3.2 公開測試版 DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/iPad-USB-Mode-Switch-v0.3.2-public-universal.dmg) · [完整原始碼與公開版建置步驟](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/iPad-USB-Mode-Switch-v0.3.2-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.3.2/SHA256SUMS.txt)
 
-這個預覽版未經 Apple 公證，第一次開啟時 macOS 可能會要求在「系統設定 → 隱私權與安全性」中確認。 [Apple 的開啟 App 說明](https://support.apple.com/zh-tw/102445)
+公開測試版採用臨時簽署，未經 Apple 公證。macOS 可能限制開啟或在更新後再次要求授權。若目前使用自行固定簽署的版本，請沿用原簽署身分更新，以保留已有的錄製授權。 [Apple 的開啟 App 說明](https://support.apple.com/zh-tw/102445)
+
+1. 結束舊版小工具。如果 Mac 已經開啟獨立版 OpenDisplay，請先結束它，以免兩個傳送端同時嘗試連上同一台 iPad。新版不會控制或移除獨立版。
+2. 打開 `iPad-USB-Mode-Switch-v0.3.2-public-universal.dmg`，把 **iPad USB 模式切換.app** 放回原安裝位置（預設為使用者的「應用程式」資料夾），再從該處開啟。新版保留原本的 App 識別碼，沿用 iPad 登錄、USB 亮屏、自動開啟、模式和提示偏好。
+3. 在選單列選 **設定… → 系統權限**。若螢幕錄製已允許，就不必調整。首次安裝或更換簽署身分後若尚未授權，請按 **螢幕錄製 → 允許…**。請授權「iPad USB 模式切換」本身。若系統要求重新開啟，請結束後再啟動。只有要從 iPad 觸控操作延伸桌面時，才需要授予 **輔助使用**。
+4. 用資料線連接 iPad，信任 Mac 並解鎖。首次使用請選 **更多操作（⋯）→ 登錄 iPad…**，再選 **延伸螢幕**，讓 iPad 上的 OpenDisplay 保持在前景。一般使用不需要 Xcode。
 
 ## 支援版本與實測環境
 
@@ -24,13 +26,26 @@ iPad USB 模式切換是一款 macOS 選單列小工具，讓透過 USB 連接�
 | iPad 通用控制 | iPadOS 15.4 或更新版本，Mac 和 iPad 均需符合 Apple 列出的機型與接續互通條件。 [Apple 通用控制需求](https://support.apple.com/zh-tw/102459) |
 | v0.1.3 實機紀錄 | Mac mini（Apple M4）、macOS 27.3.1、iPad（第 6 代）、iPadOS 17.7.12。已用 USB 實測解鎖後自動開啟 OpenDisplay、延伸桌面、通用控制與 USB 亮屏。自動開啟測試使用 Xcode 27.3。 |
 
-v0.3.1 沿用 v0.3.0 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
+v0.3.2 沿用 v0.3.1 的內建傳送端與偏好設定。登入啟動、全域快捷鍵、額外的自動重試預設關閉。若升級後 macOS 要求重新授權螢幕錄製，請依提示允許並重啟本 App。
 
 ## 從原始碼建置
 
+若要重建公開測試版，請參閱發行附件 `public-source.zip` 內的 `BUILD-PUBLIC.md`。以下為個人固定簽署流程。Apple Development 簽章會包含公開的開發者憑證，可能顯示姓名與帳號信箱，請勿公開散布這份個人建置。
+
 1. 請使用含 Swift、clang 及 macOS SDK 的 Xcode 工具鏈。本版在 Xcode 27.3 的 Swift 5 語言模式建置，傳送核心仍有 Swift 6 並行檢查警告。
-2. 在這個儲存庫的根目錄執行 `make`，再從 Finder 開啟 `build/iPad USB 模式切換.app`。建置時會在本機進行臨時簽署（ad hoc signing）。`make universal` 會產生 arm64 與 x86_64 通用版。所需上游原始碼已納入專案，可離線建置。
-3. 用支援資料傳輸的 USB 線接上一台 iPad，在 iPad 上信任這部 Mac 並解鎖，然後從選單列面板的 **更多操作（⋯）→ 登錄 iPad…** 登錄或更換裝置。
+2. 在 Xcode 的 Settings → Apple Accounts 選取團隊，從 Manage Certificates 建立 Apple Development 憑證。用 `security find-identity -v -p codesigning` 確認有可用的簽署身分。[Apple 憑證管理說明](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
+3. 在專案根目錄執行一次 `make pin-signing`。若有多張 Apple Development 憑證，使用 `make pin-signing IDENTITY=完整指紋`。只將公開憑證的指紋保存在本機的 `.signing-identity`，此檔不進入 Git。私鑰保留在鑰匙圈。
+4. 執行 `make` 建置當前架構，或 `make universal` 建置 arm64 和 x86_64 通用版。輸出在 `build/iPad USB 模式切換.app`。僅編譯或執行一般測試可用 `make binary`、`make test`，不需設定簽署。
+5. 首次使用請接上並解鎖已信任這部 Mac 的 iPad，從 **更多操作（⋯）→ 登錄 iPad…** 登錄裝置。
+
+### 固定簽署與升級驗證
+
+打包時如有舊版，會核對 App 識別碼、Apple 憑證鏈、固定指紋及新舊版的雙向指定要求（Designated Requirement）。缺少簽署身分或驗證失敗會停止，不會自動改用臨時簽署。預設比較 `~/Applications/iPad USB 模式切換.app`。若安裝在其他位置，建置和驗證時均需帶入實際路徑，例如 `make universal INSTALLED_APP="/Applications/iPad USB 模式切換.app"`。[Apple 簽署身分與隱私權說明](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
+
+- 從舊版臨時簽署移轉時，原簽章無法通過固定身分檢查。請先核實舊版來源與內容，另存原備份。在 build 目錄另做一份受信任的舊版副本，對副本執行 `Scripts/signing.sh sign "副本的完整路徑"`。以這份副本作為 `INSTALLED_APP` 建置，並在開始測試前備妥還原用的原版。首次改用固定簽署時可能需要重新授權。
+- 日後更新前，對準備取代的版本執行 `make verify-update`。如果已有同身分版本，請直接以目前安裝的 App 為比較基準。憑證即將到期或要換團隊時，保留原設定，另做移轉測試。新指紋不會自動覆寫既有設定。
+- 簽章相容仍需實機確認。正常結束舊版，在原處換上新版並開啟。App 在開始串流前會用 `CGPreflightScreenCaptureAccess()` 唯讀檢查授權，在本機統一日誌記錄 `startup version=… build=… screenRecording=…`。核對新版首次啟動顯示 `allowed`，再確認設定頁已允許且能實際傳送影格。執行檔的終端機狀態指令無法代表圖形 App 的錄製授權。
+- 若 macOS 要求再次授權，先記錄原狀並檢查簽章和安裝路徑。尊重系統提示，勿修改隱私權資料庫。開發簽章不保證系統永遠不再詢問。
 
 ## 選單列面板
 
@@ -44,7 +59,7 @@ v0.3.1 沿用 v0.3.0 的內建傳送端與偏好設定。登入啟動、全域�
 
 執行期間，小工具會依照已登錄 iPad 的連線與解鎖狀態，管理這部 Mac 的通用控制開關。這項設定會影響目前使用者的通用控制，也會影響其他鄰近裝置。選擇 **更多操作（⋯）→ 結束 iPad USB 模式切換** 時會還原先前設定。若強制結束後發現通用控制仍關閉，可到 **系統設定 → 顯示器 → 進階⋯** 重新開啟。
 
-### v0.3.1 的設定
+### v0.3.2 的設定
 
 - **顯示器**　連線後選擇相鄰的 Mac 螢幕，再點左方、右方、上方或下方。被占用的方向會停用。在同一頁可以還原上次移動，或按「排列顯示器…」到系統設定微調。切到鏡像前，可先選擇鏡像來源。預設使用主要顯示器，指定的顯示器若離線，請重新選擇來源。
 - **畫質與效能**　保留最佳畫質、平衡、低延遲，另顯示擷取比例與目標位元率。
@@ -87,6 +102,9 @@ v0.3.1 沿用 v0.3.0 的內建傳送端與偏好設定。登入啟動、全域�
 | `make test` | USB 拓撲與插入動作、協定、桌面尺寸、排列與鏡像選擇、畫質、串流統計、重試、取消和過期回呼 |
 | `make test-video` | 以合成影格測試 VideoToolbox，並用 Python 3 在本機回送介面模擬接收端，驗證握手、H.264 影格及斷線。無須分享真實桌面。 |
 | `make test-ui` | 在圖形工作階段繪製選單和設定測試圖，輸出至 `build/panel*.png` 及 `build/settings.png`，檢查情境按鈕、更多操作及鍵盤焦點順序。 |
+| `make check-signing` | 確認本機固定的 Apple Development 憑證及其私鑰可以使用。 |
+| `make verify-update` | 雙向檢查已安裝 App 與建置產物的簽章和指定要求。 |
+| `make test-signing` | 驗證更新成功路徑，並用暫存副本測試錯誤指紋、檔案改動、臨時簽署、識別碼不符等拒絕情境。 |
 | `make check-opendisplay` | 手動下載上游 Git 資訊，列出新提交、影響範圍與本專案改過的檔案。 |
 
 建置後的執行檔支援 `--status` 和 `--usb-wake-check`，兩個指令都只讀取狀態。USB 檢查會列出候選連線路徑與埠號，並省略裝置識別碼。

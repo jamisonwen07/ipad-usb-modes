@@ -1,4 +1,5 @@
 /build/
+/.signing-identity
 .DS_Store
 
 /Upstream/opendisplay/

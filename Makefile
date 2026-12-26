@@ -1,4 +1,5 @@
 APP := build/iPad USB 模式切換.app
+INSTALLED_APP ?= $(HOME)/Applications/iPad USB 模式切換.app
 SOURCES := Sources/main.m Sources/USBWake.m Sources/ModePanel.m Sources/DisplayReminder.m Sources/OpenDisplayReceiver.m
 HEADERS := $(wildcard Sources/*.h)
 VENDOR := Vendor/OpenDisplay
@@ -14,7 +15,7 @@ OBJECTS := $(patsubst Sources/%.m,$(OBJ)/%.o,$(SOURCES))
 LICENSES := LICENSE LICENSE-MIT ThirdPartyNotices.txt
 BIN := $(OBJ)/iPadUSBModes
 
-.PHONY: all universal binary package test check-opendisplay
+.PHONY: all universal binary package test check-opendisplay pin-signing check-signing verify-update test-signing
 all: binary
 	$(MAKE) package EXECUTABLE=$(BIN)
 
@@ -36,12 +37,20 @@ universal:
 	xcrun lipo -create build/arm64/iPadUSBModes build/x86_64/iPadUSBModes -output build/iPadUSBModes-universal
 	$(MAKE) package EXECUTABLE=build/iPadUSBModes-universal
 
-package: Info.plist $(APP_ICON) $(LICENSES)
-	mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
-	cp Info.plist "$(APP)/Contents/Info.plist"
-	cp "$(APP_ICON)" $(LICENSES) "$(APP)/Contents/Resources/"
-	cp "$(EXECUTABLE)" "$(APP)/Contents/MacOS/iPad USB Modes"
-	codesign --force --sign - "$(APP)"
+pin-signing:
+	@./Scripts/signing.sh pin "$(IDENTITY)"
+
+check-signing:
+	@./Scripts/signing.sh check
+
+package: check-signing Info.plist $(APP_ICON) $(LICENSES)
+	@./Scripts/package.sh "$(EXECUTABLE)" "$(INSTALLED_APP)"
+
+verify-update:
+	@./Scripts/signing.sh compare "$(INSTALLED_APP)" "$(APP)"
+
+test-signing: check-signing
+	@./Tests/SigningTests.sh "$(INSTALLED_APP)" "$(APP)"
 
 $(OBJ)/usb-wake-tests: Tests/USBWakeTests.m Sources/USBWake.m Sources/USBWake.h Makefile
 	mkdir -p $(OBJ)

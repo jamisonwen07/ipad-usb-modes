@@ -211,6 +211,12 @@ static const char *describeState(GateState state) {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     (void)notification;
+    // Measure the GUI app's own access before starting the sender. Never request access at launch.
+    NSBundle *bundle = NSBundle.mainBundle;
+    os_log(OS_LOG_DEFAULT, "startup version=%{public}@ build=%{public}@ screenRecording=%{public}s",
+           [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
+           [bundle objectForInfoDictionaryKey:@"CFBundleVersion"],
+           CGPreflightScreenCaptureAccess() ? "allowed" : "not-authorized");
     self.probeQueue = dispatch_queue_create("io.github.ipad-usb-modes.device-state", DISPATCH_QUEUE_SERIAL);
     self.gate = Checking;
     self.verifiedTarget = [NSUserDefaults.standardUserDefaults dictionaryForKey:wakeKey];
