@@ -29,7 +29,7 @@
 "control.enabled" = "Commande universelle activée";
 "control.failed" = "Impossible de modifier la commande universelle";
 "control.fallback" = "Retour à la commande universelle après l’échec des tentatives de connexion.";
-"control.managed" = "macOS gère la liaison du clavier et de la souris.";
+"control.managed" = "Liaison non confirmée. Vérifiez dans Moniteurs.";
 "control.open" = "Ouvrir Réglages Système → Moniteurs";
 
 /* device */
@@ -283,3 +283,40 @@
 /* xcode */
 "xcode.required" = "Version complète de Xcode requise";
 "xcode.setup" = "Avant d’activer cette fonction, installez et ouvrez Xcode, jumelez l’iPad via USB et activez le mode développeur sur l’iPad.";
+"control.linked" = "Commande universelle connectée";
+"control.unlinked" = "Clavier et souris non associés";
+"control.verify" = "Déplacez le pointeur sur l’iPad pour vérifier.";
+"control.relink" = "Reconnecter…";
+"preview.title" = "Aperçu USB de l’iPad";
+"preview.starting" = "Préparation de l’aperçu…";
+"preview.stopping" = "Arrêt de l’aperçu…";
+"preview.failed" = "Aperçu indisponible. Connectez un seul iPad déverrouillé et réessayez.";
+"preview.pin" = "Garder l’aperçu au premier plan";
+"preview.unpin" = "Ne plus garder l’aperçu au premier plan";
+"preview.retrying" = "Nouvel essai…";
+"preview.timeout" = "Aucune image reçue. Réactivez l’iPad et réessayez.";
+
+"touch.start" = "Activer le contrôle tactile et la saisie simple";
+"touch.stop" = "Désactiver le contrôle tactile et la saisie";
+"touch.connecting" = "Connexion…";
+"touch.active" = "iPad · Tactile";
+"touch.rotation" = "Vérifier la rotation";
+"touch.orientationHint" = "Déverrouillez la rotation et attendez que l’écran pivote. Cliquez pour désactiver le contrôle.";
+"touch.failed" = "Aperçu seul";
+"touch.requirements" = "Vérifiez la compatibilité de Xcode, le jumelage USB, le mode développeur et le déverrouillage de l’iPad. Cliquez pour réessayer.";
+
+"preview.agentFailed" = "Accès indisponible";
+"preview.stopAll" = "Tout arrêter";
+"preview.agent" = "Autoriser Agent à contrôler l’iPad";
+"preview.presentation" = "Mode d’exécution";
+"preview.foreground" = "Afficher l’aperçu";
+"preview.background" = "En arrière-plan";
+"preview.ready" = "Prêt";
+"preview.off" = "Désactivé · Aucune capture";
+"preview.solo" = "Ouvrir l’aperçu seul";
+"preview.closeSolo" = "Fermer l’aperçu";
+"preview.switchSolo" = "Arrêter Agent et garder l’aperçu seul";
+"preview.soloStatus" = "Aperçu seul · Agent désactivé";
+"preview.agentHint" = "Les autres apps de votre compte Mac pourront aussi voir et contrôler l’iPad.";
+"preview.hint" = "Fermer l’aperçu maintient l’accès pour Agent et les autres apps de votre compte Mac.";
+"preview.backgroundHint" = "Aperçu masqué. Les apps de votre compte Mac peuvent toujours voir et contrôler l’iPad.";

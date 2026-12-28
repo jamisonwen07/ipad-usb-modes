@@ -51,18 +51,57 @@ int main(void) {
         printf("Compact panel %.0f × %.0f pt.\n", size.width, size.height);
         NSCAssert(size.width >= 344 && size.width <= 510 && size.height > 145 && size.height < 246, @"Panel size");
         NSCAssert(panel.modePicker.nextKeyView == panel.contextButton && panel.contextButton.hidden &&
-                  panel.contextButton.nextKeyView == panel.displayButton &&
+                  panel.contextButton.nextKeyView == panel.agentSwitch &&
+                  panel.agentSwitch.nextKeyView == panel.agentPicker && panel.agentPicker.nextKeyView == panel.displayButton &&
                   panel.displayButton.nextKeyView == panel.detailsButton &&
                   panel.detailsButton.nextKeyView == panel.moreButton, @"Keyboard order");
         NSCAssert([panel.moreButton.menu.itemArray containsObject:panel.enrollItem] &&
+                  [panel.moreButton.menu.itemArray containsObject:panel.soloPreviewItem] &&
+                  [panel.moreButton.menu.itemArray containsObject:panel.stopPreviewItem] &&
                   [panel.quitItem.keyEquivalent isEqual:@"q"], @"More menu");
         snapshot(panel.view, @"build/panel.png");
         panel.modePicker.selectedSegment = 1;
-        [panel updateConnection:L(@"control.enabled") detail:L(@"control.managed")
-                        symbol:@"cursorarrow" action:PanelActionCheckLink];
+        [panel updatePreview:L(@"preview.off") visible:YES enabled:YES window:NO agent:NO status:@""];
+        [panel updateConnection:L(@"control.linked") detail:L(@"control.verify")
+                        symbol:@"checkmark.circle.fill" action:PanelActionCheckLink];
         [host setContentSize:panel.view.fittingSize];
         NSCAssert(!panel.contextButton.hidden && [panel.contextButton.title isEqual:L(@"action.checkLink")], @"Link action");
+        NSCAssert(panel.agentSwitch.enabled && !panel.agentSwitch.state && panel.agentPicker.hidden &&
+                  !panel.agentPicker.enabled && panel.stopPreviewItem.hidden && panel.soloPreviewItem.enabled &&
+                  [panel.soloPreviewItem.title isEqual:L(@"preview.solo")], @"Start closed with a standalone option");
+        NSCAssert([panel.agentSwitch.accessibilityLabel isEqual:L(@"preview.agent")] &&
+                  [panel.agentPicker.accessibilityLabel isEqual:L(@"preview.presentation")], @"Accessible labels");
+        CGFloat collapsed = panel.view.fittingSize.height;
         snapshot(panel.view, @"build/panel-control.png");
+        [panel updateConnection:L(@"control.unlinked") detail:L(@"control.choose")
+                        symbol:@"exclamationmark.circle" action:PanelActionRelink];
+        for (NSInteger mask = 1; mask <= 3; mask++) {
+            BOOL window = (mask & 1) != 0;
+            BOOL agent = (mask & 2) != 0;
+            [panel updatePreview:@"USB · 1200 × 1600" visible:YES enabled:YES
+                          window:window agent:agent status:agent ? L(@"preview.ready") : @""];
+            NSCAssert(panel.agentPicker.hidden == !agent && panel.agentSwitch.state == agent &&
+                      panel.agentPicker.enabled == agent && panel.agentPicker.selectedSegment == (agent ? (window ? 0 : 1) : -1),
+                      @"Agent presentation must only be available when enabled");
+            NSCAssert([panel.soloPreviewItem.title isEqual:agent ? L(@"preview.switchSolo") : L(@"preview.closeSolo")] &&
+                      panel.stopPreviewItem.enabled == agent && panel.stopPreviewItem.hidden == !agent, @"More menu actions");
+            [host setContentSize:panel.view.fittingSize];
+            NSCAssert([panel.contextButton.title isEqual:L(@"control.relink")] &&
+                      [panel.stopPreviewItem.title isEqual:L(@"preview.stopAll")], @"Relink and stop both");
+            if (agent) NSCAssert(panel.view.fittingSize.height > collapsed, @"Expanded presentation choices");
+            if (mask == 1) snapshot(panel.view, @"build/panel-solo.png");
+            if (mask == 2) snapshot(panel.view, @"build/panel-relink.png");
+            if (mask == 3) snapshot(panel.view, @"build/panel-both.png");
+        }
+        [panel updatePreview:L(@"preview.stopping") visible:YES enabled:NO window:NO agent:NO status:@""];
+        NSCAssert(!panel.soloPreviewItem.enabled && !panel.agentSwitch.enabled && panel.agentPicker.hidden, @"No restart during stop");
+        [panel updatePreview:L(@"preview.failed") visible:YES enabled:YES window:NO agent:NO status:@""];
+        [host setContentSize:panel.view.fittingSize];
+        snapshot(panel.view, @"build/panel-preview-error.png");
+        [panel updatePreview:@"" visible:NO enabled:NO window:NO agent:NO status:@""];
+        NSCAssert(!panel.agentPicker.enabled && panel.agentPicker.isHiddenOrHasHiddenAncestor &&
+                  panel.soloPreviewItem.hidden && !panel.soloPreviewItem.enabled &&
+                  !panel.agentSwitch.enabled && panel.agentSwitch.isHiddenOrHasHiddenAncestor, @"Hide both in display mode");
         panel.modePicker.selectedSegment = 0;
         [panel updateConnection:L(@"status.permission") detail:L(@"status.permissionHint")
                         symbol:@"exclamationmark.circle" action:PanelActionPermissions];

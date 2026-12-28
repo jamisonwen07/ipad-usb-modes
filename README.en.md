@@ -6,7 +6,7 @@
 
 Use a USB-connected iPad as an extra Mac display, or use the Mac keyboard and mouse with iPad apps via Universal Control. Switch modes from the menu bar. The icon shows the selected mode. The app waits for the registered iPad to be unlocked before connecting.
 
-**v0.4.1** includes the Mac sender from [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1). Install just one app on the Mac and the official [OpenDisplay receiver](https://apps.apple.com/app/id6780264891) on the iPad.
+**v0.5.0** includes the Mac sender from [OpenDisplay v1.37.1](https://github.com/peetzweg/opendisplay/tree/v1.37.1). Install just one app on the Mac and the official [OpenDisplay receiver](https://apps.apple.com/app/id6780264891) on the iPad.
 
 ## Change language
 
@@ -23,13 +23,15 @@ Open **Settings… → General → Language**. **Follow System** is the default.
 | Russian | Русский |
 | French | Français |
 
-v0.4.1 adds **Spanish, Russian and French**. All eight languages are included in the app and work offline.
+All eight languages are included in the app and work offline.
 
 Switching languages updates the Mac menu, settings, connection status, prompts and diagnostic labels immediately. Your current session stays connected. The selection is saved locally. macOS manages system dialogs, and the iPad receiver controls its own language.
 
 ## Install or upgrade
 
-[Download the v0.4.1 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-universal.dmg) · [Matching source and build instructions](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/iPad-USB-Mode-Switch-v0.4.1-public-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.4.1/SHA256SUMS.txt)
+**v0.5.0 (build 16)** adds USB preview and optional Agent control. Use preview on its own or enable Agent to choose between a visible window and background operation. See the [v0.5.0 release notes](https://github.com/jamisonwen07/ipad-usb-modes/releases/tag/v0.5.0).
+
+[Download the v0.5.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.5.0/iPad-USB-Mode-Switch-v0.5.0-public-universal.dmg) · [Matching source and build instructions](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.5.0/iPad-USB-Mode-Switch-v0.5.0-public-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.5.0/SHA256SUMS.txt)
 
 The public preview uses ad hoc signing and has no Apple notarization. macOS may restrict launch or ask for permission again after an update. If you use a personal build, keep using the same signing identity for updates. See [Apple’s instructions for opening apps](https://support.apple.com/en-us/102445).
 
@@ -52,7 +54,9 @@ The public preview uses ad hoc signing and has no Apple notarization. macOS may 
 Use Tab and Shift-Tab to move through the panel and Esc to close it. A badge indicates when action is required. **Connection Details** shows statistics for the current session. **Settings…** opens the settings sidebar.
 
 - **Extend Display** streams to the registered, unlocked USB iPad. The panel shows the resolution, codec and quality after the first frame is sent. Rotation on the receiver updates desktop orientation. Switching modes, locking the iPad or unplugging USB stops the stream. Select **Reconnect** after stopping screen sharing.
-- **Universal Control** lets macOS reconnect the keyboard and mouse. Turn on automatic reconnection in **System Settings → Displays → Advanced**. The app’s “enabled” status refers to the switch. Use **Check Link** to inspect the connection. If needed, click **+** in Displays and select your iPad under **Link Keyboard and Mouse to**.
+- **Universal Control** lets macOS reconnect the keyboard and mouse. Turn on automatic reconnection in **System Settings → Displays → Advanced**. “Enabled” means the switch is on and the link is unconfirmed. “Keyboard and mouse not linked” means the latest peer list was empty. “Linked” indicates a Mac-wide Universal Control connection. Move the pointer onto the intended iPad to verify the device.
+- **Relink…** opens Displays with a short guide. Click **+** and select your iPad under **Link Keyboard and Mouse to**. The app checks for a new connection for up to one minute. No Accessibility permission is needed. When linked, **Check Link** opens Displays to review the arrangement.
+- **iPad USB Preview**. In Universal Control mode, connect only the registered, unlocked iPad and choose **More Actions (⋯) → Open Preview Only**. Neither QuickTime nor the iPad receiver needs to be open. Drag an edge to resize the window or click the pin to toggle always-on-top. If the first frame times out, the app rechecks the device and retries once.
 - **Displays** lets you resize the extended desktop, position the iPad beside a display, undo the last move, or open macOS display arrangement. Occupied sides are disabled. Mirroring sends the contents of the selected Mac display. The default source is the main display. Select another if your source goes offline.
 - **Quality & Performance** offers Best Quality, Balanced and Low Latency. Check the capture scale and target bitrate here. Changing the quality or display mode restarts streaming.
 - **Connection Details** shows the frame rate limit, frames sent per second, throughput, duration and reconnect count. Actual receiver playback can differ. A still desktop can lower the rate. A dash indicates no samples in the last three seconds. Copied diagnostics omit device identifiers, desktop content and logs.
@@ -64,7 +68,38 @@ Use Tab and Shift-Tab to move through the panel and Esc to close it. A badge ind
 
 Opening at login, the global shortcut and extra retries are off by default. To restore a dismissed reminder, select **Automation → Show a reminder when extending the display**.
 
-While running, the app manages this Mac user’s Universal Control setting based on USB connection and lock state. This also affects nearby devices. Quit via **More Actions → Quit iPad USB Modes** to restore the previous setting. After a force quit, you may need to turn it back on in **System Settings → Displays → Advanced**.
+While running, the app manages this Mac user’s Universal Control setting based on USB connection and lock state. If USB is present but a lock check is inconclusive, the app stops preview and briefly preserves the existing keyboard and mouse setting until it can check again. A confirmed lock or unplug skips this grace period. The Universal Control switch also affects nearby devices. Quit via **More Actions → Quit iPad USB Modes** to restore the previous setting. After a force quit, you may need to turn it back on in **System Settings → Displays → Advanced**.
+
+### Interact with the iPad in USB Preview
+
+Click the **hand icon** in the preview title bar to enable touch for this session. When **iPad · Touch on** appears, click, hold or drag inside the image. Click a text field on iPad before typing lowercase English letters, digits or spaces. The iPad keyboard layout determines the resulting text. Click the icon again or close the window to stop manual touch. Agent access stays unchanged.
+
+- Touch coordinates follow the visible image and the orientation reported by the iPad. All four orientations are supported. When the iPad lies flat, the app uses its last non-flat orientation. Each contact lasts at most four seconds.
+- Release the mouse before rotating the iPad and wait for the preview to settle. If the image stays in its previous orientation, swipe down from the top-right corner of the iPad and check Rotation Lock in Control Center. The app leaves this setting unchanged. If the orientation is unknown or conflicts with the video dimensions, touch pauses. Click again once the image is stable.
+- Experimental input requires Apple silicon, a matching Xcode CoreDevice version, and a trusted, paired, unlocked USB iPad with Developer Mode enabled. The helper uses private Xcode 27 interfaces. You may need to rebuild after an Xcode update. Ordinary preview remains available without the helper.
+- If the title changes to **View only**, check that USB is connected and the iPad is unlocked. Click the warning icon in the title bar to reconnect. Check the screen before repeating an action to avoid duplicate taps.
+- The helper runs inside the Mac app bundle only when enabled. It connects to the registered USB iPad, opens no network control port and needs no iPad agent installation. An agent capable of interacting with Mac windows can operate the preview. Clicks affect the real iPad.
+
+### Allow Agent to control iPad
+
+In **Universal Control**, turn on **Allow Agent to control iPad** to reveal the display options. **Show Preview** is the initial default. The app remembers your last display choice. Agent access and preview both start off every time you launch the app.
+
+- **Show Preview** lets you watch Agent actions. Closing the window switches to **Run in Background** and keeps Agent access on.
+- **Run in Background** hides the window. Both modes share the live USB stream and use original frame coordinates for recognition and input.
+- **More Actions (⋯) → Open Preview Only** lets you watch or use manual touch with Agent access off. Enabling Agent from this state keeps the window visible. Choose **Stop Agent and Show Preview Only** to revoke access while keeping the preview.
+
+**Turn off the main switch** or choose **More Actions (⋯) → Stop All** to stop capture, close the window and revoke Agent access. Switching to the extended display, disconnecting or locking iPad, or sleeping the Mac stops both without automatically restarting them. A hand in the menu bar indicates an open Agent channel. Check the panel for touch availability. “Ready” means the app can receive input commands.
+
+While access is enabled, other programs running under the same Mac account can also access images, recognized text and controls through a local Unix socket. Enable this only in a trusted environment and turn it off before handling sensitive information. Touch has the Xcode requirements above. View-only mode still supports image access. The app does not save images or recognized text. Clients can save the output.
+
+```sh
+app="$HOME/Applications/iPad USB 模式切換.app/Contents/MacOS/iPad USB Modes"
+"$app" --agent status
+"$app" --agent ocr
+```
+
+- `ocr` runs Vision locally and returns JSON containing image dimensions, text centers, processing time and a single-use `ticket`. `frame` writes a full-resolution JPEG to stdout and JSON including the ticket to stderr. Coordinates are pixels from the top-left of the USB image.
+- Check the target before using `--agent tap TICKET X Y`, `--agent swipe TICKET X Y X2 Y2` or `--agent text TICKET` (read 1–16 lowercase English letters, digits or spaces from stdin without a trailing newline). Reading a new image, revoking Agent access, interacting manually or changing image dimensions invalidates previous tickets. Tickets expire after 20 seconds. Content can change in the meantime. Read the screen again to verify the result after dispatch.
 
 ## Optional receiver launch
 
@@ -112,6 +147,8 @@ After upgrading in place, check the GUI app’s startup log for `screenRecording
 The executable supports read-only `--status` and `--usb-wake-check` diagnostics. Test rotation, touch, switching back to Universal Control, cable removal and reconnection on hardware. Test automatic launch and USB wake separately.
 
 ## Privacy and licensing
+
+Preview matches the registered USB device to a single wired iOS video source. It refuses ambiguous or multiple mobile devices, displays frames in memory and records neither audio nor video. Before displaying a frame or enabling Agent access, the app rechecks that the same device is unlocked on the same USB port. It briefly retries an inconclusive lock check at startup. A confirmed lock, disconnect or port change stops the session. Link status only queries local peer-list events from the current Universal Control service within the last 30 minutes. The app saves neither these events nor device names. If access is restricted or the system log format changes, verify the connection in Displays.
 
 The registered iPad identifier, verified USB port, language, display quality, size and arrangement are saved locally. The app sends no telemetry. It relies on private macOS interfaces for virtual displays, device lock status and Universal Control. Retest after system updates.
 

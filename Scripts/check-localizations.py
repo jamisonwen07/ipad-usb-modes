@@ -39,7 +39,7 @@ def arguments(value):
 sources = "\n".join(p.read_text() for p in (root / "Sources").iterdir() if p.suffix in {".m", ".swift"})
 keys = set(re.findall(r'\bL(?:Key)?\(@?"([\w.]+)"', sources))
 keys.update(re.findall(r'= "((?:page|layout)\.\w+)"', sources))
-for table, required in [("Localizable", keys), ("InfoPlist", {"CFBundleName", "CFBundleDisplayName"})]:
+for table, required in [("Localizable", keys), ("InfoPlist", {"CFBundleName", "CFBundleDisplayName", "NSCameraUsageDescription"})]:
     reference = read("en", table)
     for lang in languages:
         rows = read(lang, table)

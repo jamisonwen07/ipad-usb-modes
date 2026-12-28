@@ -29,7 +29,7 @@
 "control.enabled" = "Control universal activado";
 "control.failed" = "No se pudo cambiar el ajuste de Control universal";
 "control.fallback" = "Se ha vuelto a Control universal tras agotar los reintentos.";
-"control.managed" = "macOS gestiona la conexión del teclado y el ratón.";
+"control.managed" = "Enlace sin confirmar. Revisa Pantallas.";
 "control.open" = "Abrir Ajustes del Sistema → Pantallas";
 
 /* device */
@@ -283,3 +283,40 @@
 /* xcode */
 "xcode.required" = "Se requiere la versión completa de Xcode";
 "xcode.setup" = "Instala y abre Xcode, enlaza el iPad por USB y activa el modo de desarrollador en el iPad antes de activar esta función.";
+"control.linked" = "Control Universal conectado";
+"control.unlinked" = "Teclado y ratón sin enlazar";
+"control.verify" = "Mueve el puntero al iPad para verificarlo.";
+"control.relink" = "Volver a enlazar…";
+"preview.title" = "Vista del iPad por USB";
+"preview.starting" = "Preparando la vista…";
+"preview.stopping" = "Cerrando la vista…";
+"preview.failed" = "No se puede abrir la vista. Conecta un solo iPad desbloqueado e inténtalo de nuevo.";
+"preview.pin" = "Mantener la vista en primer plano";
+"preview.unpin" = "Dejar de mantener la vista en primer plano";
+"preview.retrying" = "Reintentando la vista…";
+"preview.timeout" = "No se recibe vídeo. Activa el iPad e inténtalo de nuevo.";
+
+"touch.start" = "Activar el control táctil y la escritura básica";
+"touch.stop" = "Desactivar el control táctil y la escritura";
+"touch.connecting" = "Conectando…";
+"touch.active" = "iPad · Táctil";
+"touch.rotation" = "Revisa el giro";
+"touch.orientationHint" = "Desbloquea el giro y espera a que gire la pantalla. Haz clic para desactivar el control.";
+"touch.failed" = "Solo vista";
+"touch.requirements" = "Comprueba la compatibilidad de Xcode, el enlace USB, el modo de desarrollador y el desbloqueo del iPad. Haz clic para reintentar.";
+
+"preview.agentFailed" = "Sin acceso";
+"preview.stopAll" = "Detener todo";
+"preview.agent" = "Permitir que Agent controle el iPad";
+"preview.presentation" = "Modo de ejecución";
+"preview.foreground" = "Vista previa";
+"preview.background" = "En segundo plano";
+"preview.ready" = "Listo";
+"preview.off" = "Desactivado · Sin captura";
+"preview.solo" = "Abrir solo la vista previa";
+"preview.closeSolo" = "Cerrar la vista previa";
+"preview.switchSolo" = "Detener Agent y ver solo la vista previa";
+"preview.soloStatus" = "Solo vista previa · Agent desactivado";
+"preview.agentHint" = "Al activarlo, otras apps de tu cuenta de Mac también podrán ver y controlar el iPad.";
+"preview.hint" = "Cerrar la vista previa mantiene el acceso de Agent y de otras apps de tu cuenta de Mac.";
+"preview.backgroundHint" = "Vista previa oculta. Las apps de tu cuenta de Mac aún pueden ver y controlar el iPad.";

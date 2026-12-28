@@ -42,14 +42,28 @@ NSNumber *OpenDisplayReceiverPasscodeRequired(NSURL *developerDirectory, NSStrin
     return value && CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID() ? value : nil;
 }
 
-BOOL OpenDisplayReceiverCanLaunch(NSURL *developerDirectory, NSString *identifier) {
-    NSDictionary *details = deviceInfo(developerDirectory, identifier, @"details");
+static BOOL pairedAndUnlocked(NSDictionary *details, NSURL *developerDirectory, NSString *identifier) {
     NSDictionary *connection = details[@"connectionProperties"];
     return [details[@"hardwareProperties"][@"deviceType"] isEqual:@"iPad"] &&
            [details[@"deviceProperties"][@"developerModeStatus"] isEqual:@"enabled"] &&
            [connection[@"pairingState"] isEqual:@"paired"] &&
            [connection[@"transportType"] isEqual:@"wired"] &&
            [OpenDisplayReceiverPasscodeRequired(developerDirectory, identifier) isEqual:@NO];
+}
+
+BOOL OpenDisplayReceiverCanLaunch(NSURL *developerDirectory, NSString *identifier) {
+    return pairedAndUnlocked(deviceInfo(developerDirectory, identifier, @"details"), developerDirectory, identifier);
+}
+
+NSString *PreviewDeviceUUID(NSURL *developerDirectory, NSString *identifier) {
+    NSDictionary *details = deviceInfo(developerDirectory, identifier, @"details");
+    id udid = details[@"hardwareProperties"][@"udid"];
+    id uuid = details[@"identifier"];
+    if (![udid isKindOfClass:NSString.class] || ![uuid isKindOfClass:NSString.class] ||
+        ![[[udid stringByReplacingOccurrencesOfString:@"-" withString:@""] lowercaseString] isEqual:identifier] ||
+        ![details[@"deviceProperties"][@"ddiServicesAvailable"] isEqual:@YES] ||
+        !pairedAndUnlocked(details, developerDirectory, identifier)) return nil;
+    return [[NSUUID alloc] initWithUUIDString:uuid].UUIDString;
 }
 
 NSTask *OpenDisplayReceiverLaunchTask(NSURL *developerDirectory, NSString *identifier) {

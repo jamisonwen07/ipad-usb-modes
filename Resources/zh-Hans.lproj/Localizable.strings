@@ -29,7 +29,7 @@
 "control.enabled" = "通用控制已启用";
 "control.failed" = "无法调整通用控制";
 "control.fallback" = "扩展显示器重试失败，已切回通用控制。";
-"control.managed" = "键盘和鼠标连接由 macOS 管理。";
+"control.managed" = "键鼠连接未确认，可在“显示器”中检查。";
 "control.open" = "请打开“系统设置 → 显示器”";
 
 /* device */
@@ -283,3 +283,40 @@
 /* xcode */
 "xcode.required" = "需要完整版 Xcode";
 "xcode.setup" = "请先安装并打开 Xcode，通过 USB 配对 iPad 并开启 iPad 的开发者模式，再启用此功能。";
+"control.linked" = "通用控制已连接";
+"control.unlinked" = "键鼠尚未连接";
+"control.verify" = "请将指针移到 iPad 确认连接。";
+"control.relink" = "重新连接…";
+"preview.title" = "iPad USB 预览";
+"preview.starting" = "正在准备预览…";
+"preview.stopping" = "正在停止预览…";
+"preview.failed" = "无法预览，请仅连接一台已解锁的 iPad 后重试。";
+"preview.pin" = "将预览窗口置顶";
+"preview.unpin" = "取消预览窗口置顶";
+"preview.retrying" = "正在重新连接预览…";
+"preview.timeout" = "未收到画面。请唤醒 iPad 并重试。";
+
+"touch.start" = "启用 iPad 触控和英文数字输入";
+"touch.stop" = "停用 iPad 触控和英文数字输入";
+"touch.connecting" = "正在连接触控…";
+"touch.active" = "iPad · 触控中";
+"touch.rotation" = "请确认屏幕方向";
+"touch.orientationHint" = "请解除旋转锁定，等待画面转正后重试。点按此处停用触控。";
+"touch.failed" = "仅供预览";
+"touch.requirements" = "触控不可用。请确认 Xcode 版本兼容，且 iPad 已配对、解锁并开启开发者模式。点按此处重试。";
+
+"preview.agentFailed" = "无法开启访问";
+"preview.stopAll" = "全部停止";
+"preview.agent" = "允许 Agent 操作 iPad";
+"preview.presentation" = "运行方式";
+"preview.foreground" = "前台预览";
+"preview.background" = "后台运行";
+"preview.ready" = "已就绪";
+"preview.off" = "已关闭 · 未采集画面";
+"preview.solo" = "单独打开预览";
+"preview.closeSolo" = "关闭单独预览";
+"preview.switchSolo" = "停止 Agent，仅保留预览";
+"preview.soloStatus" = "仅预览 · Agent 已关闭";
+"preview.agentHint" = "开启后，使用同一 Mac 账户的其他程序也能查看和操作 iPad。";
+"preview.hint" = "关闭预览后，Agent 仍可操作 iPad。同一 Mac 账户的其他程序也能访问。";
+"preview.backgroundHint" = "预览已隐藏，同一 Mac 账户的程序仍可查看和操作 iPad。";

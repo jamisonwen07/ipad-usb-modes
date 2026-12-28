@@ -29,7 +29,7 @@
 "control.enabled" = "ユニバーサルコントロールはオンです";
 "control.failed" = "ユニバーサルコントロールを変更できません";
 "control.fallback" = "画面拡張の再試行に失敗したため切り替えました。";
-"control.managed" = "キーボードとマウスの接続は macOS が管理します。";
+"control.managed" = "接続は未確認です。「ディスプレイ」で確認できます。";
 "control.open" = "「システム設定 → ディスプレイ」を開いてください";
 
 /* device */
@@ -283,3 +283,40 @@
 /* xcode */
 "xcode.required" = "フルバージョンの Xcode が必要です";
 "xcode.setup" = "Xcode をインストールして開き、USB で iPad をペアリングして iPad のデベロッパモードをオンにしてから、この機能を有効にしてください。";
+"control.linked" = "ユニバーサルコントロール接続中";
+"control.unlinked" = "キーボードとマウスは未接続";
+"control.verify" = "ポインタを iPad に移動して確認してください。";
+"control.relink" = "再接続…";
+"preview.title" = "iPad USB プレビュー";
+"preview.starting" = "プレビューを準備中…";
+"preview.stopping" = "プレビューを停止中…";
+"preview.failed" = "ロック解除済みの iPad を1台だけ接続し、再試行してください。";
+"preview.pin" = "常に手前に表示";
+"preview.unpin" = "常に手前に表示を解除";
+"preview.retrying" = "プレビューに再接続中…";
+"preview.timeout" = "映像が届きません。iPad をスリープ解除して再試行してください。";
+
+"touch.start" = "iPad のタッチ操作と英数字入力を有効にする";
+"touch.stop" = "タッチ操作と入力を無効にする";
+"touch.connecting" = "接続中…";
+"touch.active" = "iPad · 操作中";
+"touch.rotation" = "画面の向きを確認";
+"touch.orientationHint" = "回転ロックを解除し、画面の回転後に再試行してください。クリックしてタッチを無効にします。";
+"touch.failed" = "表示のみ";
+"touch.requirements" = "対応する Xcode、USB ペアリング、デベロッパモード、iPad のロック解除を確認し、クリックして再試行してください。";
+
+"preview.agentFailed" = "アクセス不可";
+"preview.stopAll" = "すべて停止";
+"preview.agent" = "Agent に iPad の操作を許可";
+"preview.presentation" = "実行方法";
+"preview.foreground" = "プレビュー表示";
+"preview.background" = "バックグラウンド";
+"preview.ready" = "準備完了";
+"preview.off" = "オフ · 画面取得なし";
+"preview.solo" = "プレビューのみを開く";
+"preview.closeSolo" = "プレビューを閉じる";
+"preview.switchSolo" = "Agent を停止してプレビューのみにする";
+"preview.soloStatus" = "プレビューのみ · Agent オフ";
+"preview.agentHint" = "オンにすると、同じ Mac アカウントの他のアプリも iPad の画面を確認し、操作できます。";
+"preview.hint" = "プレビューを閉じても Agent は操作できます。同じ Mac アカウントの他のアプリもアクセスできます。";
+"preview.backgroundHint" = "プレビューは非表示です。同じ Mac アカウントのアプリは引き続き iPad の画面を確認し、操作できます。";

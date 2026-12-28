@@ -29,7 +29,7 @@
 "control.enabled" = "Universal Control enabled";
 "control.failed" = "Can’t change Universal Control";
 "control.fallback" = "Switched back after display retries failed.";
-"control.managed" = "macOS manages the keyboard and mouse link.";
+"control.managed" = "Link unconfirmed. Check Displays.";
 "control.open" = "Open System Settings → Displays";
 
 /* device */
@@ -283,3 +283,40 @@
 /* xcode */
 "xcode.required" = "Full Xcode installation required";
 "xcode.setup" = "Install and open Xcode, pair the iPad over USB and turn on Developer Mode on the iPad before enabling this feature.";
+"control.linked" = "Universal Control linked";
+"control.unlinked" = "Keyboard and mouse not linked";
+"control.verify" = "Move the pointer to the iPad to verify.";
+"control.relink" = "Relink…";
+"preview.title" = "iPad USB Preview";
+"preview.starting" = "Preparing preview…";
+"preview.stopping" = "Stopping preview…";
+"preview.failed" = "Preview unavailable. Connect only one unlocked iPad and retry.";
+"preview.pin" = "Keep preview on top";
+"preview.unpin" = "Stop keeping preview on top";
+"preview.retrying" = "Retrying preview…";
+"preview.timeout" = "No video received. Wake the iPad and try again.";
+
+"touch.start" = "Enable iPad touch and basic typing";
+"touch.stop" = "Disable iPad touch and typing";
+"touch.connecting" = "Connecting…";
+"touch.active" = "iPad · Touch on";
+"touch.rotation" = "Check rotation";
+"touch.orientationHint" = "Unlock rotation and wait for the screen to turn, then retry. Click to disable touch.";
+"touch.failed" = "View only";
+"touch.requirements" = "Touch unavailable. Check Xcode compatibility, USB pairing, Developer Mode and iPad lock state. Click to retry.";
+
+"preview.agentFailed" = "Access unavailable";
+"preview.stopAll" = "Stop All";
+"preview.agent" = "Allow Agent to control iPad";
+"preview.presentation" = "Agent display mode";
+"preview.foreground" = "Show Preview";
+"preview.background" = "Run in Background";
+"preview.ready" = "Ready";
+"preview.off" = "Off · No screen capture";
+"preview.solo" = "Open Preview Only";
+"preview.closeSolo" = "Close Preview";
+"preview.switchSolo" = "Stop Agent and Show Preview Only";
+"preview.soloStatus" = "Preview only · Agent off";
+"preview.agentHint" = "Other apps running under your Mac account can also view and control iPad while this is on.";
+"preview.hint" = "Closing the preview keeps Agent access on. Other apps under your Mac account also have access.";
+"preview.backgroundHint" = "Preview hidden. Apps under your Mac account can still view and control iPad.";

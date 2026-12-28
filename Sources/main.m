@@ -6,6 +6,7 @@
 #import "USBWake.h"
 #import <dlfcn.h>
 #import <os/log.h>
+#import <unistd.h>
 
 static NSString *toolName(void) { return L(@"app.name"); }
 static NSString *const deviceIDKey = @"USBDeviceIdentifier";
@@ -22,8 +23,9 @@ static NSString *modeDescription(BOOL wantsDisplay) {
     return wantsDisplay ? L(@"mode.extend") : L(@"mode.control");
 }
 
-static NSImage *modeIcon(BOOL wantsDisplay, BOOL attention) {
+static NSImage *modeIcon(BOOL wantsDisplay, BOOL attention, BOOL preview, BOOL agent) {
     NSString *symbol = wantsDisplay ? @"display" : @"cursorarrow";
+    if (preview) symbol = agent ? @"hand.tap.fill" : @"ipad";
     NSImage *base = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
     base.template = YES;
     if (!attention) return base;
@@ -85,7 +87,7 @@ typedef struct {
     BOOL unlocked;
 } DeviceState;
 
-static DeviceState readState(const void *device) {
+static DeviceState readState(const void *device, NSString **name) {
     DeviceState state = {0};
     if (mobile.connect(device) != 0) return state;
     if (mobile.isPaired(device) && mobile.validatePairing(device) == 0 && mobile.startSession(device) == 0) {
@@ -94,6 +96,10 @@ static DeviceState readState(const void *device) {
         state.isIPad = [deviceClass isEqualToString:@"iPad"];
         state.lockStateKnown = protected && CFGetTypeID(protected) == CFBooleanGetTypeID();
         state.unlocked = state.lockStateKnown && !CFBooleanGetValue((CFBooleanRef)protected);
+        if (name && state.isIPad && state.unlocked) {
+            id value = CFBridgingRelease(mobile.copyValue(device, NULL, CFSTR("DeviceName"), 0));
+            if ([value isKindOfClass:NSString.class] && [value length]) *name = value;
+        }
         if (protected) CFRelease(protected);
         mobile.stopSession(device);
     }
@@ -109,7 +115,7 @@ static NSArray<NSString *> *connectedIPads(void) {
         const void *device = CFArrayGetValueAtIndex(devices, index);
         if (mobile.interfaceType(device) != 1) continue;
         NSString *identifier = normalizedIdentifier(CFBridgingRelease(mobile.identifier(device)));
-        if (identifier.length && USBDeviceLocation(identifier) && readState(device).isIPad) {
+        if (identifier.length && USBDeviceLocation(identifier) && readState(device, NULL).isIPad) {
             [matches addObject:identifier];
         }
     }
@@ -117,18 +123,21 @@ static NSArray<NSString *> *connectedIPads(void) {
     return matches;
 }
 
-static DeviceState usbIPadState(NSString *target) {
+static DeviceState usbIPadState(NSString *target, NSString **previewName) {
     DeviceState state = {0};
     CFArrayRef devices = mobile.list();
     if (!devices) return state;
+    NSUInteger wiredCount = 0;
     for (CFIndex index = 0; index < CFArrayGetCount(devices); index++) {
         const void *device = CFArrayGetValueAtIndex(devices, index);
         if (mobile.interfaceType(device) != 1) continue;
+        wiredCount++;
         NSString *identifier = normalizedIdentifier(CFBridgingRelease(mobile.identifier(device)));
         if (![identifier isEqualToString:target]) continue;
-        state = readState(device);
-        break;
+        state = readState(device, previewName);
+        if (!previewName) break;
     }
+    if (previewName && wiredCount != 1) *previewName = nil;
     CFRelease(devices);
     return state;
 }
@@ -153,13 +162,27 @@ typedef NS_ENUM(NSInteger, GateState) {
     Eligible,
 };
 
-static GateState gateState(NSString *identifier) {
-    if (!USBDeviceLocation(identifier)) return USBMissing;
-    DeviceState state = usbIPadState(identifier);
-    if (!USBDeviceLocation(identifier)) return USBMissing;
-    if (!state.isIPad || !state.lockStateKnown) return Unavailable;
-    return state.unlocked ? Eligible : Locked;
+static BOOL onExpectedUSBPort(NSString *identifier, NSNumber *port, BOOL preview) {
+    NSNumber *location = USBDeviceLocation(identifier);
+    return preview ? [location isEqual:port] : location != nil;
 }
+
+static GateState checkDevice(NSString *identifier, NSString **previewName, NSNumber *port, BOOL starting) {
+    // CoreMediaIO can occupy MobileDevice while opening the stream. Allow one
+    // extra bounded retry cycle on the serial queue before releasing any frame.
+    // Never retry a confirmed lock, missing device or changed USB port.
+    for (NSUInteger attempt = 0; ; attempt++) {
+        if (previewName) *previewName = nil;
+        if (!onExpectedUSBPort(identifier, port, previewName != NULL)) return USBMissing;
+        DeviceState state = usbIPadState(identifier, previewName);
+        if (!onExpectedUSBPort(identifier, port, previewName != NULL)) return USBMissing;
+        if (state.isIPad && state.lockStateKnown) return state.unlocked ? Eligible : Locked;
+        if (!previewName || attempt >= (starting ? 5 : 2)) return Unavailable;
+        usleep(attempt == 2 ? 450000 : 120000);
+    }
+}
+
+static GateState gateState(NSString *identifier) { return checkDevice(identifier, NULL, nil, NO); }
 
 static const char *describeState(GateState state) {
     switch (state) {
@@ -184,6 +207,12 @@ static const char *describeState(GateState state) {
 @property NSNumber *writtenControlPreference;
 @property BOOL managingControl;
 @property USBDisplaySender *displaySender;
+@property USBPreview *preview;
+@property NSNumber *previewPort;
+@property USBControlLink *link;
+@property BOOL controlReady;
+@property BOOL preservingLink;
+@property BOOL terminateAfterPreview;
 @property ODAutomation *automation;
 @property BOOL fellBack;
 @property NSTimeInterval ignoreWakeDetachUntil;
@@ -228,6 +257,34 @@ static const char *describeState(GateState state) {
     self.automation = [[ODAutomation alloc] init];
     self.displaySender = [[USBDisplaySender alloc] init];
     __weak IPadUSBMode *weakSelf = self;
+    self.preview = [[USBPreview alloc] init];
+    self.link = [[USBControlLink alloc] init];
+    self.preview.verify = ^(void (^reply)(NSString *)) {
+        [weakSelf verifyPreview:reply];
+    };
+    self.preview.resolveInput = ^(void (^reply)(NSString *)) {
+        [weakSelf resolvePreviewInput:reply];
+    };
+    self.preview.changed = ^{
+        IPadUSBMode *app = weakSelf;
+        if (!app.preview.active) app.previewPort = nil;
+        else if (!app.previewPort) app.previewPort = USBDeviceLocation(app.identifier);
+        if (app.terminateAfterPreview) {
+            if (!app.preview.stopping) [NSApp replyToApplicationShouldTerminate:YES];
+        } else if (app.controlReady) {
+            [app renderStatus];
+        } else {
+            [app applyMode];
+        }
+    };
+    self.link.changed = ^{
+        if (weakSelf.controlReady) [weakSelf showControlStatus];
+    };
+    NSNotificationCenter *workspace = NSWorkspace.sharedWorkspace.notificationCenter;
+    for (NSString *event in @[NSWorkspaceWillSleepNotification, NSWorkspaceScreensDidSleepNotification,
+                              NSWorkspaceSessionDidResignActiveNotification]) {
+        [workspace addObserver:self selector:@selector(suspendPreview:) name:event object:nil];
+    }
     self.displaySender.shortcut.onSwitch = ^{
         IPadUSBMode *controller = weakSelf;
         if (!controller.modePanel.modePicker.enabled || NSApp.modalWindow) return;
@@ -289,6 +346,8 @@ static const char *describeState(GateState state) {
     [self buildPanel];
     [self.displaySettings refreshLanguage];
     [self.displayPrompt refreshLanguage];
+    [self.preview refreshLanguage];
+    [self.link refreshLanguage];
     [self updatePanelForDisplayMode:[self.mode isEqualToString:displayMode]];
     if (self.automation.deferred) self.modePanel.modePicker.selectedSegment = -1;
     [self renderStatus];
@@ -311,6 +370,14 @@ static const char *describeState(GateState state) {
     self.modePanel.detailsButton.action = @selector(showDisplaySettings:);
     self.modePanel.contextButton.target = self;
     self.modePanel.contextButton.action = @selector(runPanelAction:);
+    self.modePanel.stopPreviewItem.target = self;
+    self.modePanel.stopPreviewItem.action = @selector(stopPreview:);
+    self.modePanel.agentPicker.target = self;
+    self.modePanel.agentPicker.action = @selector(selectAgentPresentation:);
+    self.modePanel.soloPreviewItem.target = self;
+    self.modePanel.soloPreviewItem.action = @selector(toggleStandalonePreview:);
+    self.modePanel.agentSwitch.target = self;
+    self.modePanel.agentSwitch.action = @selector(toggleAgent:);
     self.modePanel.enrollItem.target = self;
     self.modePanel.enrollItem.action = @selector(enroll:);
     self.modePanel.quitItem.target = NSApp;
@@ -330,6 +397,7 @@ static const char *describeState(GateState state) {
 - (void)popoverDidShow:(NSNotification *)notification {
     (void)notification;
     [self.modePanel beginKeyboardNavigation];
+    if (self.controlReady) [self.link refresh];
 }
 
 - (void)popoverWillClose:(NSNotification *)notification {
@@ -365,6 +433,8 @@ static const char *describeState(GateState state) {
         return;
     }
     if (![self.identifier isEqual:candidates.firstObject]) {
+        [self.preview stop];
+        [self.link reset];
         [self cancelReceiverLaunch];
         [self.displaySender reset];
         self.automation = [[ODAutomation alloc] init];
@@ -595,10 +665,14 @@ static const char *describeState(GateState state) {
     self.checking = YES;
     NSString *identifier = self.identifier;
     NSString *mode = self.mode;
+    BOOL verifySource = self.preview.active;
+    BOOL starting = verifySource && !self.preview.ready;
+    NSNumber *port = self.previewPort;
     NSURL *receiverDirectory = [mode isEqualToString:displayMode] && [self receiverAutoOpenEnabled]
         ? self.receiverDeveloperDirectory : nil;
     dispatch_async(self.probeQueue, ^{
-        GateState state = gateState(identifier);
+        NSString *previewName = nil;
+        GateState state = checkDevice(identifier, verifySource ? &previewName : NULL, port, starting);
         if (state == Unavailable && receiverDirectory) {
             NSNumber *passcodeRequired = OpenDisplayReceiverPasscodeRequired(receiverDirectory, identifier);
             if (passcodeRequired) state = passcodeRequired.boolValue ? Locked : Eligible;
@@ -607,11 +681,13 @@ static const char *describeState(GateState state) {
         dispatch_async(dispatch_get_main_queue(), ^{
             self.checking = NO;
             if (![self.identifier isEqual:identifier] || ![self.mode isEqualToString:mode] ||
+                verifySource != self.preview.active || (verifySource && port != self.previewPort) ||
                 (receiverDirectory && ![self receiverAutoOpenEnabled])) {
                 [self probe];
                 return;
             }
             self.gate = location ? state : USBMissing;
+            if (verifySource && self.gate == Eligible) [self.preview validate:previewName];
             [self observeAttachment:location != nil];
             if (state == Eligible) self.wakeStatus = nil;
             NSDictionary *target = self.verifiedTarget;
@@ -646,7 +722,10 @@ static const char *describeState(GateState state) {
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
     (void)sender;
-    return self.waking || self.confirmingWake ? NSTerminateCancel : NSTerminateNow;
+    if (self.waking || self.confirmingWake) return NSTerminateCancel;
+    [self.preview stop];
+    self.terminateAfterPreview = self.preview.stopping;
+    return self.terminateAfterPreview ? NSTerminateLater : NSTerminateNow;
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
@@ -690,17 +769,28 @@ static const char *describeState(GateState state) {
         action == PanelActionDevice || self.displaySender.isRecovering;
     NSString *mode = wantsDisplay && self.displaySender.isMirroring ? L(@"mode.mirror") : modeDescription(wantsDisplay);
     NSString *description = attention ? [NSString stringWithFormat:L(@"panel.attention"), mode] : mode;
+    if (self.preview.active) {
+        description = [NSString stringWithFormat:@"%@ · %@", mode, self.preview.label];
+        if (self.preview.wantsAgent) {
+            NSString *presentation = self.preview.wantsWindow ? L(@"preview.foreground") : L(@"preview.background");
+            description = [description stringByAppendingFormat:@" · Agent %@ · %@", self.preview.agentStatus, presentation];
+        } else {
+            description = [description stringByAppendingFormat:@" · %@", L(@"preview.soloStatus")];
+        }
+    }
     NSStatusBarButton *button = self.statusItem.button;
     if (![button.image.accessibilityDescription isEqualToString:description]) {
-        button.image = modeIcon(wantsDisplay, attention);
+        button.image = modeIcon(wantsDisplay, attention, self.preview.active, self.preview.agentEnabled);
         button.image.accessibilityDescription = description;
         [button setAccessibilityLabel:[NSString stringWithFormat:L(@"app.status"), toolName(), description]];
     }
     [self.displaySender panelStatus:message detail:detail];
     [self.modePanel updateConnection:message detail:detail symbol:symbol action:action];
+    [self.modePanel updatePreview:self.preview.label visible:self.controlReady enabled:!self.preview.stopping
+                          window:self.preview.wantsWindow agent:self.preview.wantsAgent status:self.preview.agentStatus];
     NSSize size = self.modePanel.view.fittingSize;
     if (!NSEqualSizes(self.popover.contentSize, size)) self.popover.contentSize = size;
-    self.statusItem.button.toolTip = [NSString stringWithFormat:L(@"app.status"), toolName(), message];
+    self.statusItem.button.toolTip = [NSString stringWithFormat:L(@"app.status"), toolName(), self.preview.active ? description : message];
     if (![message isEqualToString:self.lastStatus]) {
         os_log(OS_LOG_DEFAULT, "mode=%{public}@, USB=%{public}s, status=%{public}@", self.mode,
                describeState(self.gate), message);
@@ -762,11 +852,14 @@ static const char *describeState(GateState state) {
         case PanelActionDevice:
             [self showDisplaySettings:sender];
             return;
+        case PanelActionRelink:
         case PanelActionCheckLink: {
             [self.popover performClose:sender];
             NSURL *url = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.Displays-Settings.extension"];
             if (![NSWorkspace.sharedWorkspace openURL:url]) {
                 [self showMessage:L(@"control.open") detail:L(@"control.choose")];
+            } else if (self.controlReady && self.link.state != ControlConnectionConnected) {
+                [self.link guideRelink];
             }
             return;
         }
@@ -859,9 +952,104 @@ static const char *describeState(GateState state) {
     });
 }
 
+- (void)suspendPreview:(NSNotification *)notification {
+    (void)notification;
+    [self.preview stop];
+    [self.link reset];
+    if (self.controlReady) [self showControlStatus];
+}
+
+- (void)stopPreview:(id)sender {
+    (void)sender;
+    [self.preview stop];
+}
+
+- (void)toggleAgent:(NSSwitch *)sender {
+    if (self.controlReady) [self.preview setAgentAccess:sender.state == NSControlStateValueOn];
+}
+
+- (void)selectAgentPresentation:(NSSegmentedControl *)sender {
+    if (self.controlReady && sender.selectedSegment >= 0) [self.preview setAgentForeground:sender.selectedSegment == 0];
+}
+
+- (void)toggleStandalonePreview:(id)sender {
+    (void)sender;
+    if (self.controlReady) [self.preview toggleStandalonePreview];
+}
+
+- (void)resolvePreviewInput:(void (^)(NSString *))reply {
+    NSString *identifier = self.identifier;
+    NSURL *directory = OpenDisplayDeveloperDirectory();
+    if (!self.controlReady || !self.preview.ready || !directory || !USBDeviceLocation(identifier)) {
+        reply(nil);
+        return;
+    }
+    // Don't block the USB lock probe while asking Xcode to resolve the registered UDID.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSString *uuid = PreviewDeviceUUID(directory, identifier);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!uuid || ![self.identifier isEqual:identifier]) { reply(nil); return; }
+            [self verifyPreview:^(NSString *name) {
+                reply(name && [self.identifier isEqual:identifier] ? uuid : nil);
+            }];
+        });
+    });
+}
+
+- (void)verifyPreview:(void (^)(NSString *))reply {
+    if (!self.controlReady || !self.preview.active) { reply(nil); return; }
+    NSString *identifier = self.identifier;
+    NSNumber *port = self.previewPort;
+    BOOL starting = !self.preview.ready;
+    dispatch_async(self.probeQueue, ^{
+        NSString *name = nil;
+        GateState state = checkDevice(identifier, &name, port, starting);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL valid = self.controlReady && self.preview.active && [self.identifier isEqual:identifier] &&
+                         state == Eligible && [port isEqual:self.previewPort] &&
+                         [port isEqual:USBDeviceLocation(identifier)] && ![controlPreference() boolValue];
+            reply(valid ? name : nil);
+        });
+    });
+}
+
+- (void)showControlStatus {
+    NSString *title = LKey(@"control.enabled");
+    NSString *detail = LKey(@"control.managed");
+    NSString *symbol = @"cursorarrow";
+    PanelAction action = PanelActionRelink;
+    if (self.link.state == ControlConnectionConnected) {
+        title = LKey(@"control.linked");
+        detail = LKey(@"control.verify");
+        symbol = @"checkmark.circle.fill";
+        action = PanelActionCheckLink;
+    } else if (self.link.state == ControlConnectionDisconnected) {
+        title = LKey(@"control.unlinked");
+        detail = LKey(@"control.choose");
+        symbol = @"exclamationmark.circle";
+    }
+    [self showStatus:title detail:self.fellBack ? LKey(@"control.fallback") : detail symbol:symbol action:action];
+}
+
 - (void)applyMode {
+    if (self.terminateAfterPreview) return;
     BOOL wantsDisplay = [self.mode isEqualToString:displayMode];
+    BOOL eligible = self.canReadDevice && self.identifier.length && !self.waking && !self.confirmingWake &&
+                    self.gate == Eligible && USBDeviceLocation(self.identifier);
+    BOOL temporarilyUnknown = !wantsDisplay && !self.automation.deferred && !self.waking && !self.confirmingWake &&
+                               self.gate == Unavailable && self.identifier.length && USBDeviceLocation(self.identifier);
+    BOOL keepLink = [self.link holdExistingLink:self.controlReady temporarilyUnknown:temporarilyUnknown];
+    if (wantsDisplay || !eligible || self.automation.deferred) {
+        [self.preview stop];
+        if (!keepLink && (self.controlReady || self.preservingLink)) [self.link reset];
+        self.controlReady = NO;
+    }
+    self.preservingLink = keepLink;
     [self updatePanelForDisplayMode:wantsDisplay];
+    if (self.preview.stopping && wantsDisplay) {
+        [self showStatus:LKey(@"preview.stopping") detail:@"" symbol:@"hourglass"];
+        return;
+    }
     if (!self.canReadDevice || !self.identifier.length) [self.displaySender stop];
     if (!self.canReadDevice) {
         [self showStatus:LKey(@"status.unreadable") detail:LKey(@"status.unsupported") symbol:@"exclamationmark.circle"];
@@ -878,15 +1066,17 @@ static const char *describeState(GateState state) {
         [self showStatus:LKey(@"status.choose") detail:LKey(@"status.manual") symbol:@"hand.tap"];
         return;
     }
-    BOOL eligible = !self.waking && !self.confirmingWake && self.gate == Eligible && USBDeviceLocation(self.identifier);
     if (!eligible && self.receiverLaunching && self.gate != Checking) [self cancelReceiverLaunch];
     // Stop our own capture before allowing Universal Control to reconnect.
     if (!wantsDisplay || (!eligible && self.gate != Checking)) [self.automation resetRecovery];
     if (!wantsDisplay) [self.displaySender reset];
     else if (!eligible && self.gate != Checking) [self.displaySender stop];
-    BOOL preferenceApplied = (self.gate == Checking && !self.managingControl) ||
+    BOOL preferenceApplied = keepLink || (self.gate == Checking && !self.managingControl) ||
                              [self applyControl:eligible && !wantsDisplay];
     if (!preferenceApplied) {
+        self.controlReady = NO;
+        [self.preview stop];
+        [self.link reset];
         [self.displaySender stop];
         [self showStatus:LKey(@"control.failed") detail:LKey(@"control.check") symbol:@"exclamationmark.circle" action:PanelActionCheckLink];
     } else if (self.confirmingWake) {
@@ -906,8 +1096,12 @@ static const char *describeState(GateState state) {
             [self showStatus:LKey(@"status.unlock") detail:LKey(@"status.unlockHint") symbol:@"lock"];
         }
     } else if (!wantsDisplay) {
-        [self showStatus:LKey(@"control.enabled") detail:self.fellBack ? LKey(@"control.fallback") :
-            LKey(@"control.managed") symbol:@"cursorarrow" action:PanelActionCheckLink];
+        BOOL initial = !self.controlReady;
+        self.controlReady = YES;
+        [self showControlStatus];
+        if (initial || self.popover.isShown || self.link.guiding || self.displaySettings.window.isVisible) {
+            [self.link refresh];
+        }
     } else {
         [self.displaySender ensureDevice:self.identifier];
         switch ([self.automation evaluate:self.displaySender]) {
@@ -972,6 +1166,7 @@ static const char *describeState(GateState state) {
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
+        if (argc >= 2 && strcmp(argv[1], "--agent") == 0) return [PreviewAgentCLI run];
         BOOL canReadDevice = loadMobileDevice();
         NSUserDefaults *configuration = NSUserDefaults.standardUserDefaults;
         NSString *identifier = [configuration stringForKey:deviceIDKey];

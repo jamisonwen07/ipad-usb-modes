@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "iPad USB Modes";
 "CFBundleName" = "iPad USB Modes";
+"NSCameraUsageDescription" = "Preview the screen of your registered USB iPad. No video is recorded.";

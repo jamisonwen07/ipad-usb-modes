@@ -74,6 +74,10 @@ case "${1:-}" in
     sign)
         check_identity
         check_bundle "$2"
+        if [[ -f "$2/Contents/MacOS/PreviewInput" ]]; then
+            /usr/bin/codesign --force --sign "$identity" --identifier "$bundle.preview-input" "$2/Contents/MacOS/PreviewInput"
+            /usr/bin/codesign --verify --strict "$2/Contents/MacOS/PreviewInput"
+        fi
         /usr/bin/codesign --force --sign "$identity" "$2"
         verify "$2"
         requirement "$2" >/dev/null ;;

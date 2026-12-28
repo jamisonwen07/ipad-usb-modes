@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "iPad USB 模式切換";
 "CFBundleName" = "iPad USB 模式切換";
+"NSCameraUsageDescription" = "透過 USB 預覽已登錄的 iPad 畫面，不儲存影像。";

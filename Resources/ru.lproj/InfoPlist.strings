@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "Режимы USB для iPad";
 "CFBundleName" = "Режимы USB для iPad";
+"NSCameraUsageDescription" = "Просмотр экрана зарегистрированного iPad по USB без сохранения изображения.";

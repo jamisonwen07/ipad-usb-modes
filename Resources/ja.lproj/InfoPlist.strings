@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "iPad USB モード";
 "CFBundleName" = "iPad USB モード";
+"NSCameraUsageDescription" = "登録した iPad の画面を USB 経由でプレビューします。映像は保存しません。";

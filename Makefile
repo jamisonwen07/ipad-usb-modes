@@ -15,7 +15,7 @@ OBJECTS := $(patsubst Sources/%.m,$(OBJ)/%.o,$(SOURCES))
 LICENSES := LICENSE LICENSE-MIT ThirdPartyNotices.txt
 BIN := $(OBJ)/iPadUSBModes
 
-.PHONY: all universal binary package test check-opendisplay pin-signing check-signing verify-update test-signing
+.PHONY: all universal binary package test check-opendisplay pin-signing check-signing verify-update test-signing preview-input
 all: binary
 	$(MAKE) package EXECUTABLE=$(BIN)
 
@@ -43,7 +43,7 @@ pin-signing:
 check-signing:
 	@./Scripts/signing.sh check
 
-package: check-signing Info.plist $(APP_ICON) $(LICENSES)
+package: check-signing Info.plist $(APP_ICON) $(LICENSES) preview-input
 	@./Scripts/package.sh "$(EXECUTABLE)" "$(INSTALLED_APP)"
 
 verify-update:
@@ -91,3 +91,22 @@ test-resources: check-localizations
 
 package: check-localizations
 test test-video test-ui: test-resources
+
+# The optional arm64 helper is isolated from the Universal app. Older Xcode
+# installations still build and run the view-only preview.
+DEV_FRAMEWORKS := /Library/Developer/PrivateFrameworks
+INPUT := build/preview-input
+INPUT_FLAGS := -target arm64-apple-macosx14.0 -module-cache-path build/ModuleCache
+ifneq ($(wildcard $(DEV_FRAMEWORKS)/CoreDevice.framework/Frameworks/UniversalHID.framework/UniversalHID),)
+preview-input: $(INPUT)/PreviewInput
+
+$(INPUT)/PreviewInput: $(wildcard InputBridge/*.swift) Sources/PreviewGeometry.swift Makefile
+	mkdir -p $(INPUT)
+	xcrun swiftc $(INPUT_FLAGS) -enable-library-evolution -emit-module -module-name UniversalHID InputBridge/UniversalHID.swift -o $(INPUT)/UniversalHID.swiftmodule
+	xcrun swiftc $(INPUT_FLAGS) -I $(INPUT) -enable-library-evolution -emit-module -module-name CoreDevice InputBridge/CoreDevice.swift -o $(INPUT)/CoreDevice.swiftmodule
+	xcrun swiftc $(INPUT_FLAGS) -parse-as-library -I $(INPUT) -F$(DEV_FRAMEWORKS) -F$(DEV_FRAMEWORKS)/CoreDevice.framework/Frameworks \
+		-framework CoreDevice -framework CoreDeviceUtilities -framework UniversalHID InputBridge/PreviewInput.swift Sources/PreviewGeometry.swift -o $@
+else
+preview-input:
+	@echo 'Compatible CoreDevice not found. Building with view-only preview.'
+endif

@@ -57,6 +57,7 @@ static NSString *actionTitle(PanelAction action) {
         case PanelActionPermissions: return L(@"action.permissions");
         case PanelActionRetry: return L(@"action.retry");
         case PanelActionCheckLink: return L(@"action.checkLink");
+        case PanelActionRelink: return L(@"control.relink");
         case PanelActionChooseSource: return L(@"action.source");
         case PanelActionDevice: return L(@"action.usb");
     }
@@ -68,6 +69,14 @@ static NSString *actionTitle(PanelAction action) {
 @property (nonatomic) NSButton *displayButton;
 @property (nonatomic) NSButton *detailsButton;
 @property (nonatomic) NSButton *contextButton;
+@property (nonatomic) NSMenuItem *stopPreviewItem;
+@property (nonatomic) NSMenuItem *soloPreviewItem;
+@property (nonatomic) NSSegmentedControl *agentPicker;
+@property (nonatomic) NSSwitch *agentSwitch;
+@property (nonatomic) NSBox *agentDivider;
+@property (nonatomic) NSView *agentRow;
+@property (nonatomic) NSTextField *agentStatus;
+@property (nonatomic) NSTextField *agentHint;
 @property (nonatomic) NSPopUpButton *moreButton;
 @property (nonatomic) NSMenuItem *enrollItem;
 @property (nonatomic) NSMenuItem *quitItem;
@@ -113,6 +122,16 @@ static NSString *actionTitle(PanelAction action) {
     CGFloat width = MAX(344, 32 + 2 * (ceil(longest) + 57));
     NSView *header = [self makeHeader];
     NSView *connection = [self makeConnectionRow];
+    [self makeAgentControls];
+    for (NSInteger i = 0; i < self.agentPicker.segmentCount; i++) {
+        CGFloat textWidth = [[self.agentPicker labelForSegment:i] sizeWithAttributes:@{NSFontAttributeName: self.agentPicker.font}].width;
+        width = MAX(width, 32 + 2 * (ceil(textWidth) + 47));
+    }
+    // Match the text measurement to the actual space beside the switch.
+    CGFloat copyWidth = width - 32 - 8 - ceil(self.agentSwitch.intrinsicContentSize.width);
+    self.agentStatus.preferredMaxLayoutWidth = copyWidth;
+    [self.agentStatus.widthAnchor constraintEqualToConstant:copyWidth].active = YES;
+    self.agentHint.preferredMaxLayoutWidth = width - 32;
     self.displayButton = linkButton(L(@"panel.settings"), @"gearshape", NSImageLeading);
     self.displayButton.toolTip = L(@"panel.settingsHint");
     self.detailsButton = linkButton(L(@"page.details"), @"chevron.right", NSImageTrailing);
@@ -121,8 +140,12 @@ static NSString *actionTitle(PanelAction action) {
     NSBox *divider = [[NSBox alloc] init];
     divider.boxType = NSBoxSeparator;
 
-    NSStackView *body = stack(@[header, self.modePicker, connection, divider, footer],
+    NSStackView *body = stack(@[header, self.modePicker, connection, self.agentDivider,
+                               self.agentRow, self.agentPicker, self.agentHint, divider, footer],
                               NSUserInterfaceLayoutOrientationVertical, 10);
+    [self updatePreview:@"" visible:NO enabled:NO window:NO agent:NO status:@""];
+    [body setCustomSpacing:8 afterView:self.agentRow];
+    [body setCustomSpacing:6 afterView:self.agentPicker];
     [body setCustomSpacing:4 afterView:divider];
     body.translatesAutoresizingMaskIntoConstraints = NO;
     [root addSubview:body];
@@ -136,13 +159,47 @@ static NSString *actionTitle(PanelAction action) {
         [self.modePicker.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [connection.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [connection.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+        [self.agentDivider.widthAnchor constraintEqualToConstant:width - 32],
+        [self.agentPicker.widthAnchor constraintEqualToConstant:width - 32],
+        [self.agentRow.widthAnchor constraintEqualToConstant:width - 32],
+        [self.agentHint.widthAnchor constraintEqualToConstant:width - 32],
         [divider.widthAnchor constraintEqualToAnchor:body.widthAnchor],
         [footer.widthAnchor constraintEqualToAnchor:body.widthAnchor],
     ]];
-    self.keyOrder = @[self.modePicker, self.contextButton, self.displayButton, self.detailsButton, self.moreButton];
+    self.keyOrder = @[self.modePicker, self.contextButton, self.agentSwitch, self.agentPicker,
+                      self.displayButton, self.detailsButton, self.moreButton];
     for (NSUInteger i = 0; i < self.keyOrder.count; ++i) {
         self.keyOrder[i].nextKeyView = self.keyOrder[(i + 1) % self.keyOrder.count];
     }
+}
+
+- (void)makeAgentControls {
+    self.agentDivider = [[NSBox alloc] init];
+    self.agentDivider.boxType = NSBoxSeparator;
+    self.agentSwitch = [[NSSwitch alloc] init];
+    [self.agentSwitch setAccessibilityLabel:L(@"preview.agent")];
+    [self.agentSwitch setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                              forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSTextField *title = [NSTextField wrappingLabelWithString:L(@"preview.agent")];
+    title.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    self.agentStatus = [NSTextField wrappingLabelWithString:@""];
+    self.agentStatus.font = [NSFont systemFontOfSize:12];
+    self.agentStatus.textColor = NSColor.secondaryLabelColor;
+    NSStackView *copy = stack(@[title, self.agentStatus], NSUserInterfaceLayoutOrientationVertical, 3);
+    self.agentRow = stack(@[copy, self.agentSwitch], NSUserInterfaceLayoutOrientationHorizontal, 8);
+    self.agentPicker = [NSSegmentedControl segmentedControlWithLabels:@[L(@"preview.foreground"), L(@"preview.background")]
+                                                        trackingMode:NSSegmentSwitchTrackingSelectOne target:nil action:NULL];
+    self.agentPicker.segmentStyle = NSSegmentStyleRounded;
+    self.agentPicker.segmentDistribution = NSSegmentDistributionFillEqually;
+    self.agentPicker.selectedSegmentBezelColor = NSColor.controlAccentColor;
+    [self.agentPicker setAccessibilityLabel:L(@"preview.presentation")];
+    [self.agentPicker setImage:[NSImage imageWithSystemSymbolName:@"macwindow" accessibilityDescription:nil] forSegment:0];
+    [self.agentPicker setImage:[NSImage imageWithSystemSymbolName:@"square.on.square" accessibilityDescription:nil] forSegment:1];
+    [self.agentPicker setToolTip:L(@"preview.hint") forSegment:0];
+    [self.agentPicker setToolTip:L(@"preview.backgroundHint") forSegment:1];
+    self.agentHint = [NSTextField wrappingLabelWithString:@""];
+    self.agentHint.font = [NSFont systemFontOfSize:11];
+    self.agentHint.textColor = NSColor.secondaryLabelColor;
 }
 
 - (NSView *)makeHeader {
@@ -165,6 +222,10 @@ static NSString *actionTitle(PanelAction action) {
     self.moreButton.autoenablesItems = NO;
     [self.moreButton addItemWithTitle:@""];
     self.moreButton.itemArray.firstObject.image = [NSImage imageWithSystemSymbolName:@"ellipsis.circle" accessibilityDescription:nil];
+    self.soloPreviewItem = [self.moreButton.menu addItemWithTitle:L(@"preview.solo") action:NULL keyEquivalent:@""];
+    self.soloPreviewItem.image = [NSImage imageWithSystemSymbolName:@"macwindow" accessibilityDescription:nil];
+    self.stopPreviewItem = [self.moreButton.menu addItemWithTitle:L(@"preview.stopAll") action:NULL keyEquivalent:@""];
+    self.stopPreviewItem.image = [NSImage imageWithSystemSymbolName:@"stop.circle" accessibilityDescription:nil];
     self.enrollItem = [self.moreButton.menu addItemWithTitle:L(@"action.enroll") action:NULL keyEquivalent:@""];
     self.enrollItem.image = [NSImage imageWithSystemSymbolName:@"ipad" accessibilityDescription:nil];
     [self.moreButton.menu addItem:NSMenuItem.separatorItem];
@@ -186,7 +247,7 @@ static NSString *actionTitle(PanelAction action) {
     self.contextButton.hidden = YES;
     [self.contextButton setContentCompressionResistancePriority:NSLayoutPriorityRequired
                                                forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *row = stack(@[self.connectionIcon, copy, self.contextButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
+    NSStackView *row = stack(@[self.connectionIcon, copy, spacer(), self.contextButton], NSUserInterfaceLayoutOrientationHorizontal, 8);
     [copy setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     [NSLayoutConstraint activateConstraints:@[
         [self.connectionTitle.widthAnchor constraintEqualToAnchor:copy.widthAnchor],
@@ -207,11 +268,45 @@ static NSString *actionTitle(PanelAction action) {
     self.currentAction = action;
     self.contextButton.hidden = action == PanelActionNone;
     self.contextButton.title = actionTitle(action);
-    self.contextButton.toolTip = action == PanelActionCheckLink ? L(@"panel.linkHint") : nil;
+    self.contextButton.toolTip = action == PanelActionRelink ? L(@"control.choose") :
+        action == PanelActionCheckLink ? L(@"panel.linkHint") : nil;
     self.connectionTitle.stringValue = title;
     self.connectionDetail.stringValue = detail;
     self.connectionDetail.hidden = detail.length == 0;
     setSymbol(self.connectionIcon, symbol, NSColor.controlAccentColor);
+}
+
+- (void)updatePreview:(NSString *)label visible:(BOOL)visible enabled:(BOOL)enabled
+               window:(BOOL)window agent:(BOOL)agent status:(NSString *)status {
+    self.agentDivider.hidden = !visible;
+    self.agentRow.hidden = !visible;
+    self.agentHint.hidden = !visible;
+    self.agentSwitch.enabled = visible && enabled;
+    self.agentSwitch.state = agent ? NSControlStateValueOn : NSControlStateValueOff;
+    self.agentPicker.hidden = !visible || !agent;
+    BOOL canSelect = visible && enabled && agent;
+    if (self.agentPicker.enabled != canSelect) self.agentPicker.enabled = canSelect;
+    // Setting the current selection again also moves AppKit's keyboard focus.
+    NSInteger selected = agent ? (window ? 0 : 1) : -1;
+    if (self.agentPicker.selectedSegment != selected) self.agentPicker.selectedSegment = selected;
+
+    self.soloPreviewItem.hidden = !visible;
+    self.soloPreviewItem.enabled = visible && enabled;
+    NSString *solo = agent ? L(@"preview.switchSolo") : window ? L(@"preview.closeSolo") : L(@"preview.solo");
+    if (![self.soloPreviewItem.title isEqual:solo]) self.soloPreviewItem.title = solo;
+    self.stopPreviewItem.hidden = !visible || !agent;
+    self.stopPreviewItem.enabled = visible && enabled && agent;
+
+    NSString *summary = label;
+    if (!agent && window) summary = [NSString stringWithFormat:@"%@ · %@", L(@"preview.soloStatus"), label];
+    if (status.length) summary = agent ? [NSString stringWithFormat:@"%@ · %@", status, label] : status;
+    if (![self.agentStatus.stringValue isEqual:summary]) self.agentStatus.stringValue = summary;
+    NSString *hint = !agent ? L(@"preview.agentHint") : window ? L(@"preview.hint") : L(@"preview.backgroundHint");
+    if (![self.agentHint.stringValue isEqual:hint]) {
+        self.agentHint.stringValue = hint;
+        self.agentSwitch.toolTip = hint;
+        [self.agentSwitch setAccessibilityHelp:hint];
+    }
 }
 
 - (void)beginKeyboardNavigation {
@@ -252,7 +347,7 @@ static NSString *actionTitle(PanelAction action) {
     for (NSInteger step = 1; step <= count; step++) {
         NSInteger index = (count + start + (backwards ? -step : step)) % count;
         NSControl *control = controls[(NSUInteger)index];
-        if (control.enabled && !control.isHidden && [window makeFirstResponder:control]) return YES;
+        if (control.enabled && !control.isHiddenOrHasHiddenAncestor && [window makeFirstResponder:control]) return YES;
     }
     return NO;
 }

@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "Modos USB del iPad";
 "CFBundleName" = "Modos USB del iPad";
+"NSCameraUsageDescription" = "Muestra la pantalla del iPad registrado por USB sin guardar imágenes.";
