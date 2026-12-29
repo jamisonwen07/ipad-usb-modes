@@ -8,7 +8,7 @@ Choose how to use your iPad from the Mac menu bar. View and control iPad apps on
 
 **macOS 14 or later · Apple silicon and Intel · USB first with automatic Wi-Fi fallback · Eight interface languages**
 
-[Quick start](#quick-start) · [Preview and Agent](#preview-and-agent) · [Universal Control](#universal-control) · [Extend or mirror](#extend-or-mirror) · [Troubleshooting](#troubleshooting) · [Agent commands](#agent-commands) · [Build and verify](#build-and-verify)
+[Installation](#install-and-open-jaipad) · [Quick start](#quick-start) · [Preview and Agent](#preview-and-agent) · [Universal Control](#universal-control) · [Extend or mirror](#extend-or-mirror) · [Troubleshooting](#troubleshooting) · [Agent commands](#agent-commands) · [Build and verify](#build-and-verify)
 
 ## Versions and downloads
 
@@ -23,7 +23,32 @@ USB preview defaults to **Compatibility** to keep sound on the iPad. For faster 
 
 **Source for build 20** · Use the JAiPad source ZIP linked above. The v0.7.0 tag and GitHub’s automatic source archives still point to build 19.
 
-The public preview uses an ad hoc signature and has no Apple notarization. macOS may restrict launch or request permissions again after an update. Verify the download source and see [Apple’s guide to opening apps](https://support.apple.com/en-us/102445).
+## Install and open JAiPad
+
+The public build is ad hoc signed and has no Apple notarization. Download the DMG from the GitHub release above and verify it first. macOS may ask for permissions again after an update.
+
+<details>
+<summary>How do I check the DMG’s SHA-256?</summary>
+
+If the file is in Downloads with its original name, run this command in Terminal.
+
+```sh
+shasum -a 256 "$HOME/Downloads/JAiPad-v0.7.0-universal.dmg"
+```
+
+Compare all 64 characters with the **.dmg** entry in [SHA256SUMS.txt](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/SHA256SUMS.txt) from the same release. A match confirms the file is identical to the release asset. It does not guarantee the software is safe.
+
+</details>
+
+1. Open the DMG, drag **JAiPad.app** to **Applications**, then open it from Applications. If the JAiPad icon appears in the Mac menu bar, go straight to [iPad registration](#install-and-register).
+2. **Only if Apple can’t verify the app or developer**, click **Done** to keep the app. Continue only if you trust the source, the checksum matches and you accept the risk.
+3. Go to **System Settings → Privacy & Security → Security**. Find **JAiPad**, click **Open Anyway**, authenticate if prompted and confirm **Open**. Some versions show **Open** first. This exception applies only to JAiPad.
+
+![Drag JAiPad to Applications. If Apple can’t verify it, click Done, then find Open Anyway for JAiPad in Privacy & Security.](.github/assets/first-launch-en.png)
+
+**Can’t find the button?** [Apple’s guide](https://support.apple.com/en-us/guide/mac-help/mh40616/mac) says it’s available for about an hour after an attempted launch. Try opening JAiPad from Applications again, then return to Settings.
+
+**Stop if the checksum differs or macOS reports damage, malware or harm to your Mac.** Leave Gatekeeper enabled and avoid overriding these alerts. See [Apple’s guide to security warnings](https://support.apple.com/en-us/102445).
 
 ## Quick start
 
@@ -39,7 +64,7 @@ The public preview uses an ad hoc signature and has no Apple notarization. macOS
 
 ### Install and register
 
-1. Quit any previous version and the standalone Mac OpenDisplay sender to avoid competing connections. Open the DMG if you have one. Copy **JAiPad.app** to Applications and open it. When upgrading, use the same installation folder and launch JAiPad. Device registration and preferences carry over. Update the [executable path](#agent-commands) in any Agent scripts.
+1. Quit any previous version and the standalone Mac OpenDisplay sender to avoid competing connections. For a new installation, follow the [illustrated guide](#install-and-open-jaipad). When upgrading, use the same installation folder and launch JAiPad. Device registration and preferences carry over. Update the [executable path](#agent-commands) in any Agent scripts.
 2. Connect the iPad with a USB data cable. Keep just one mobile device attached during registration. Unlock the iPad and trust this Mac.
 3. Click the menu bar icon and choose **More Actions (⋯) → Register iPad…**. Once you see **USB · Unlocked**, select a mode from the table.
 4. For a quick check, choose **Universal Control → More Actions (⋯) → Open Preview Only**. You should see the iPad screen with Agent access off.
@@ -159,6 +184,7 @@ Selecting a mode from the panel or using a shortcut while the iPad is locked can
 
 | Symptom | What to try |
 | --- | --- |
+| Apple can’t verify JAiPad or its developer | Check the download source and SHA-256, then follow the [illustrated installation guide](#install-and-open-jaipad). |
 | No handoff after unplugging | Use the same trusted private network. Reconnect over USB, unlock the iPad and check both Finder Wi-Fi visibility and automatic Wi-Fi connection in the app. If only wireless preview fails, check Developer Mode and the developer image over USB. |
 | No iPad or preview image | Unlock the registered iPad and confirm it trusts this Mac. Disconnect other mobile devices, check the USB data cable and reopen the preview. |
 | iPad speakers go silent during USB preview | Choose **Compatibility** in **USB Preview Mode**, or stop both preview and Agent. Closing the window alone keeps Agent capture running in the background. |
