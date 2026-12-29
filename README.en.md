@@ -1,6 +1,6 @@
-<img src="Resources/AppIconPreview.png" alt="iPad USB Modes icon" width="88" align="right">
+<img src="Resources/AppIconPreview.png" alt="JAiPad icon" width="88" align="right">
 
-# iPad USB Modes
+# JAiPad
 
 [繁體中文](README.md) · English
 
@@ -12,11 +12,16 @@ Choose how to use your iPad from the Mac menu bar. View and control iPad apps on
 
 ## Versions and downloads
 
-**[v0.7.0 (build 19)](https://github.com/jamisonwen07/ipad-usb-modes/releases/tag/v0.7.0)** includes [idevice](https://github.com/jkcoxson/idevice) for touch, Agent input and automatic OpenDisplay launch in a single Mac app. Xcode and Rust are only needed to [build from source](#build-and-verify).
+**[v0.7.0 (build 20)](https://github.com/jamisonwen07/ipad-usb-modes/releases/tag/v0.7.0)** bundles [idevice](https://github.com/jkcoxson/idevice). Install JAiPad on your Mac. Xcode and Rust are only needed to [build from source](#build-and-verify).
+
+- **View or control your iPad from the Mac** using the iPad’s built-in services. Compatibility preview, Wi-Fi preview and touch or Agent input require [Developer Mode and a developer image](#set-up-input-for-the-first-time).
+- **Extend or mirror the Mac desktop to your iPad** by installing the [OpenDisplay receiver](https://apps.apple.com/app/id6780264891) on the iPad.
 
 USB preview defaults to **Compatibility** to keep sound on the iPad. For faster updates or viewing without Developer Mode, choose **Smooth** in **Settings → Device & Connection → USB Preview Mode**.
 
-[Download v0.7.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/iPad-USB-Mode-Switch-v0.7.0-public-universal.dmg) · [Matching source ZIP](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/iPad-USB-Mode-Switch-v0.7.0-public-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/SHA256SUMS.txt)
+[Download v0.7.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/JAiPad-v0.7.0-universal.dmg) · [Matching source ZIP](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/JAiPad-v0.7.0-source.zip) · [SHA-256 checksums](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/SHA256SUMS.txt)
+
+**Source for build 20** · Use the JAiPad source ZIP linked above. The v0.7.0 tag and GitHub’s automatic source archives still point to build 19.
 
 The public preview uses an ad hoc signature and has no Apple notarization. macOS may restrict launch or request permissions again after an update. Verify the download source and see [Apple’s guide to opening apps](https://support.apple.com/en-us/102445).
 
@@ -26,15 +31,15 @@ The public preview uses an ad hoc signature and has no Apple notarization. macOS
 
 | Goal | Menu bar action | Requirements for v0.7.0 |
 | --- | --- | --- |
-| Watch the iPad screen on Mac | Universal Control → ⋯ → Open Preview Only | A trusted, unlocked iPad. USB Compatibility and Wi-Fi require Developer Mode and a developer image. Smooth USB viewing works without them. No iPad app or QuickTime needed. |
+| Watch the iPad screen on Mac | Universal Control → ⋯ → Open Preview Only | A trusted, unlocked iPad. USB Compatibility and Wi-Fi require Developer Mode and a developer image. Smooth USB viewing works without them. No QuickTime needed. |
 | Click inside the preview | Open Preview Only → hand icon in the title bar | Developer Mode and a developer image on the iPad. |
-| Let an Agent operate iPad | Universal Control → Allow Agent to control iPad | An Agent that can run local commands. Input needs Developer Mode and a developer image. No iPad app needed. |
+| Let an Agent operate iPad | Universal Control → Allow Agent to control iPad | An Agent that can run local commands. Input needs Developer Mode and a developer image. |
 | Move the Mac keyboard and pointer to iPad | Universal Control | iPadOS 15.4 or later and devices that meet [Apple’s Universal Control requirements](https://support.apple.com/en-us/102459). |
 | Extend or mirror the Mac desktop | Extend Display | Screen Recording on Mac, iPadOS 15 or later and the [OpenDisplay receiver](https://apps.apple.com/app/id6780264891). |
 
 ### Install and register
 
-1. Quit any previous version and the standalone Mac OpenDisplay sender to avoid competing connections. Open the DMG if you have one. Copy **iPad USB 模式切換.app** to Applications and open it. For upgrades, keep the same location and signing identity. The app retains device registration and preferences.
+1. Quit any previous version and the standalone Mac OpenDisplay sender to avoid competing connections. Open the DMG if you have one. Copy **JAiPad.app** to Applications and open it. When upgrading, use the same installation folder and launch JAiPad. Device registration and preferences carry over. Update the [executable path](#agent-commands) in any Agent scripts.
 2. Connect the iPad with a USB data cable. Keep just one mobile device attached during registration. Unlock the iPad and trust this Mac.
 3. Click the menu bar icon and choose **More Actions (⋯) → Register iPad…**. Once you see **USB · Unlocked**, select a mode from the table.
 4. For a quick check, choose **Universal Control → More Actions (⋯) → Open Preview Only**. You should see the iPad screen with Agent access off.
@@ -114,12 +119,12 @@ Click the waveform icon to open **Connection Details**. It shows the keyboard an
 | Keyboard and mouse not linked | The latest system list was empty. Click **Relink…**, then in Displays click **+** and choose the iPad under **Link Keyboard and Mouse to**. |
 | Universal Control linked | macOS detected a connection. Click the chain icon (**Check Link**) to see the display layout. If several devices are nearby, move the pointer onto the intended iPad to verify it. |
 
-The app manages Universal Control for your Mac account based on the selected mode, device connection and lock state. This can affect other nearby devices. Use **More Actions (⋯) → Quit iPad USB Modes** to restore the previous setting while respecting manual changes. After a force quit, check **System Settings → Displays → Advanced**.
+The app manages Universal Control for your Mac account based on the selected mode, device connection and lock state. This can affect other nearby devices. Use **More Actions (⋯) → Quit JAiPad** to restore the previous setting while respecting manual changes. After a force quit, check **System Settings → Displays → Advanced**.
 
 ## Extend or mirror
 
 1. Install [OpenDisplay](https://apps.apple.com/app/id6780264891) on the iPad and keep it in the foreground. The Mac app includes the [OpenDisplay v1.37.1 sender](https://github.com/peetzweg/opendisplay/tree/v1.37.1).
-2. On Mac, choose **Settings… → Permissions → Screen Recording → Allow…**. Grant access to iPad USB Modes and relaunch if prompted. **Accessibility** is only needed to control the extended Mac desktop by touching the iPad.
+2. On Mac, choose **Settings… → Permissions → Screen Recording → Allow…**. Grant access to JAiPad and relaunch if prompted. **Accessibility** is only needed to control the extended Mac desktop by touching the iPad.
 3. Select **Extend Display**. After the first frame is sent, hover over the connection status to see resolution, codec and quality. Open **Connection Details** to check sent frame rate, throughput and reconnections. A static desktop can have a very low frame rate.
 4. In **Settings… → Displays**, adjust desktop size and placement, or choose **Mirror Display** and select a source. Mirroring shares that display’s contents. If the selected display goes offline, choose a new source. Switching back to **Universal Control** stops transmission.
 
@@ -168,7 +173,7 @@ Selecting a mode from the panel or using a shortcut while the iPad is locked can
 Turn on **Allow Agent to control iPad** first. These commands only check status and recognize text. If you installed the app in the system Applications folder, replace `$HOME/Applications` with `/Applications`.
 
 ```sh
-app="$HOME/Applications/iPad USB 模式切換.app/Contents/MacOS/iPad USB Modes"
+app="$HOME/Applications/JAiPad.app/Contents/MacOS/JAiPad"
 "$app" --agent status
 "$app" --agent ocr
 ```
@@ -216,8 +221,8 @@ For an ad hoc public copy, follow [Building the public app](BUILD-PUBLIC.md). Fo
 
 1. Create an Apple Development certificate in **Xcode → Settings → Apple Accounts → Manage Certificates**. Check it with `security find-identity -v -p codesigning`. See [Apple’s certificate guide](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates).
 2. Run `make pin-signing` once. For multiple identities, use `make pin-signing IDENTITY=FULL_FINGERPRINT`. The local `.signing-identity` file contains only the public fingerprint. The private key stays in Keychain.
-3. Run `make check-signing`, then `make universal`. The output is `build/iPad USB 模式切換.app`. Installation is a separate step. Use `make` for a main executable targeting the current architecture.
-4. Before upgrading, run `make verify-update` and `make test-signing`. The reference app defaults to `~/Applications/iPad USB 模式切換.app`. For a different location, pass `INSTALLED_APP="/Applications/iPad USB 模式切換.app"` to both build and verification commands, adjusting the path as needed.
+3. Run `make check-signing`, then `make universal`. The output is `build/JAiPad.app`. Installation is a separate step. Use `make` for a main executable targeting the current architecture.
+4. Before upgrading, run `make verify-update` and `make test-signing`. The reference app defaults to `~/Applications/JAiPad.app`. For a different location, pass `INSTALLED_APP="/Applications/JAiPad.app"` to both build and verification commands, adjusting the path as needed.
 
 Packaging checks the certificate chain, fingerprint, bundle identifier and designated requirements in both directions. When migrating from an ad hoc signature or changing certificates, verify the original, keep a recoverable copy and test with a separately signed copy. See [Apple’s code signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/).
 
@@ -248,4 +253,4 @@ This integrated app uses [GPL version 3](LICENSE). The original code retains its
 
 If the tool helps you, consider [buying me a coffee via PayPal](https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C) to support development and maintenance.
 
-<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="Scan the QR code to support iPad USB Modes via PayPal" width="156"></a>
+<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="Scan the QR code to support JAiPad via PayPal" width="156"></a>

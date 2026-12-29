@@ -1,6 +1,6 @@
-<img src="Resources/AppIconPreview.png" alt="iPad USB 模式切換圖示" width="88" align="right">
+<img src="Resources/AppIconPreview.png" alt="JAiPad圖示" width="88" align="right">
 
-# iPad USB 模式切換
+# JAiPad
 
 繁體中文 · [English](README.en.md)
 
@@ -12,11 +12,16 @@
 
 ## 版本與下載
 
-**[v0.7.0（建置 19）](https://github.com/jamisonwen07/ipad-usb-modes/releases/tag/v0.7.0)** 內建 [idevice](https://github.com/jkcoxson/idevice)。Mac 只需安裝一個 App，就能使用手動觸控、Agent 輸入和自動開啟 OpenDisplay。只有[從原始碼建置](#開發與驗證)才需要 Xcode 和 Rust。
+**[v0.7.0（建置 20）](https://github.com/jamisonwen07/ipad-usb-modes/releases/tag/v0.7.0)** 內建 [idevice](https://github.com/jkcoxson/idevice)。Mac 端安裝 JAiPad 即可，只有[從原始碼建置](#開發與驗證)才需要 Xcode 和 Rust。
+
+- **在 Mac 預覽或操作 iPad** 使用 iPad 內建服務。USB 相容預覽、Wi-Fi 預覽、手動觸控與 Agent 輸入需要[開發者模式與開發者映像](#第一次啟用輸入)。
+- **把 Mac 桌面延伸或鏡像到 iPad** 需要在 iPad 安裝 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)。
 
 USB 預覽預設使用**相容模式**，讓聲音留在 iPad。若想提高畫面更新速度，或只想看畫面且未開啟開發者模式，可在「設定 → 裝置與連線 → USB 預覽模式」選擇**流暢**。
 
-[下載 v0.7.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/iPad-USB-Mode-Switch-v0.7.0-public-universal.dmg) · [對應原始碼 ZIP](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/iPad-USB-Mode-Switch-v0.7.0-public-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/SHA256SUMS.txt)
+[下載 v0.7.0 Universal DMG](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/JAiPad-v0.7.0-universal.dmg) · [對應原始碼 ZIP](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/JAiPad-v0.7.0-source.zip) · [SHA-256 校驗碼](https://github.com/jamisonwen07/ipad-usb-modes/releases/download/v0.7.0/SHA256SUMS.txt)
+
+**原始碼版本**　建置 20 請下載上方的 JAiPad 原始碼 ZIP。v0.7.0 標籤及 GitHub 自動產生的 Source code 封存檔保留建置 19。
 
 公開測試版採臨時簽署，未經 Apple 公證。macOS 可能限制開啟，更新後也可能重新要求授權。請先確認下載來源，並參閱 [Apple 的開啟 App 說明](https://support.apple.com/zh-tw/102445)。
 
@@ -26,15 +31,15 @@ USB 預覽預設使用**相容模式**，讓聲音留在 iPad。若想提高畫�
 
 | 我想要… | 選單列怎麼選 | v0.7.0 需要什麼 |
 | --- | --- | --- |
-| 在 Mac 看 iPad 畫面 | 通用控制 → ⋯ → 單獨開啟預覽 | 已信任、解鎖的 iPad。USB 相容模式及 Wi-Fi 另需開發者模式與映像。只看畫面可選 USB 流暢模式免開發者設定。無須安裝 iPad App，也不用開啟 QuickTime。 |
+| 在 Mac 看 iPad 畫面 | 通用控制 → ⋯ → 單獨開啟預覽 | 已信任、解鎖的 iPad。USB 相容模式及 Wi-Fi 另需開發者模式與映像。只看畫面可選 USB 流暢模式免開發者設定。不用開啟 QuickTime。 |
 | 在預覽裡直接點按 iPad | 單獨開啟預覽 → 標題列的手指圖示 | iPad 開發者模式與開發者映像。 |
-| 讓 Agent 操作 iPad | 通用控制 → 允許 Agent 操作 iPad | 可執行本機指令的 Agent。輸入操作需開發者模式與映像，免裝 iPad App。 |
+| 讓 Agent 操作 iPad | 通用控制 → 允許 Agent 操作 iPad | 可執行本機指令的 Agent。輸入操作需開發者模式與映像。 |
 | 把 Mac 實體鍵鼠移到 iPad | 通用控制 | iPadOS 15.4 以上，兩台裝置均符合 [Apple 通用控制條件](https://support.apple.com/zh-tw/102459)。 |
 | 將 Mac 桌面延伸或鏡像到 iPad | 延伸螢幕 | Mac 螢幕錄製權限、iPadOS 15 以上及 [OpenDisplay 接收端](https://apps.apple.com/app/id6780264891)。 |
 
 ### 安裝與登錄
 
-1. 結束舊版和獨立執行的 Mac 版 OpenDisplay，避免兩個傳送端同時連線。若使用 DMG，請先打開映像檔。將 **iPad USB 模式切換.app** 放進「應用程式」資料夾並開啟。升級時請沿用原安裝位置與簽署身分，保留裝置登錄和偏好設定。
+1. 結束舊版和獨立執行的 Mac 版 OpenDisplay，避免兩個傳送端同時連線。若使用 DMG，請先打開映像檔。將 **JAiPad.app** 放進「應用程式」資料夾並開啟。從舊版升級時，請先退出舊 App，將 JAiPad 放在原本的安裝資料夾，確認啟動的是 JAiPad。裝置登錄與偏好設定會沿用。使用 Agent 腳本時，請一併更新[執行檔路徑](#agent-指令)。
 2. 用支援資料傳輸的 USB 線接上 iPad。首次登錄時只接這一台行動裝置，解鎖 iPad 並選擇信任這部 Mac。
 3. 點選 Mac 選單列圖示，選 **更多操作（⋯）→ 登錄 iPad…**。看到 **USB · 已解鎖** 後，依上表選擇模式。
 4. 第一次使用可先選 **通用控制 → 更多操作（⋯）→ 單獨開啟預覽**。看到 iPad 畫面就能確認 USB 預覽正常，這一步不會開放 Agent 存取。
@@ -114,12 +119,12 @@ USB 相容預覽、Wi-Fi 預覽、手動觸控、Agent 輸入與自動開啟 Ope
 | 鍵鼠尚未連線 | 最近的系統連線清單為空。按 **重新連結⋯**，到「顯示器」按 **＋ → 將鍵盤和滑鼠連結到**，選取 iPad。 |
 | 通用控制已連線 | macOS 偵測到連線。按右側的鏈結圖示（**檢查連結**）查看排列。若附近有多台裝置，請實際移入目標 iPad 確認。 |
 
-App 會依模式、裝置連線和鎖定狀態調整這個 Mac 帳號的通用控制開關，其他鄰近裝置也可能受影響。從 **更多操作（⋯）→ 結束 iPad USB 模式切換** 正常退出時，App 會還原先前設定，並保留你另行做的變更。若曾強制結束，請到 **系統設定 → 顯示器 → 進階⋯** 檢查。
+App 會依模式、裝置連線和鎖定狀態調整這個 Mac 帳號的通用控制開關，其他鄰近裝置也可能受影響。從 **更多操作（⋯）→ 結束 JAiPad** 正常退出時，App 會還原先前設定，並保留你另行做的變更。若曾強制結束，請到 **系統設定 → 顯示器 → 進階⋯** 檢查。
 
 ## 延伸與鏡像
 
 1. 在 iPad 安裝並開啟 [OpenDisplay](https://apps.apple.com/app/id6780264891)，保持在前景。Mac 已內建 [OpenDisplay v1.37.1 傳送端](https://github.com/peetzweg/opendisplay/tree/v1.37.1)。
-2. 在 Mac 開啟 **設定… → 系統權限 → 螢幕錄製 → 允許…**，授權「iPad USB 模式切換」並依系統提示重啟。只有需要在 iPad 上觸控操作 Mac 延伸桌面時，才需另開 **輔助使用**。
+2. 在 Mac 開啟 **設定… → 系統權限 → 螢幕錄製 → 允許…**，授權「JAiPad」並依系統提示重啟。只有需要在 iPad 上觸控操作 Mac 延伸桌面時，才需另開 **輔助使用**。
 3. 選 **延伸螢幕**。送出第一個影格後，將游標停在「延伸螢幕已連接」上，可查看傳輸解析度、編碼和畫質。打開 **連線資訊** 可查看實際送出影格率、傳輸量和重連次數。桌面靜止時，送出速率可能很低。
 4. 在 **設定… → 顯示器** 調整桌面大小及相對位置，或選 **鏡像輸出** 並指定來源。鏡像會顯示該螢幕的內容。若指定來源離線，需重新選擇。切回 **通用控制** 會停止傳送。
 
@@ -168,7 +173,7 @@ App 會依模式、裝置連線和鎖定狀態調整這個 Mac 帳號的通用�
 先開啟 **允許 Agent 操作 iPad**。下列指令只查詢狀態和辨識畫面。若安裝在系統的「應用程式」，請將 `$HOME/Applications` 改為 `/Applications`。
 
 ```sh
-app="$HOME/Applications/iPad USB 模式切換.app/Contents/MacOS/iPad USB Modes"
+app="$HOME/Applications/JAiPad.app/Contents/MacOS/JAiPad"
 "$app" --agent status
 "$app" --agent ocr
 ```
@@ -216,8 +221,8 @@ make test-input
 
 1. 在 **Xcode → Settings → Apple Accounts → Manage Certificates** 建立 Apple Development 憑證。用 `security find-identity -v -p codesigning` 確認。[Apple 憑證管理說明](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
 2. 執行一次 `make pin-signing`。有多張憑證時用 `make pin-signing IDENTITY=完整指紋`。本機 `.signing-identity` 僅保存公開指紋，私鑰留在鑰匙圈。
-3. 執行 `make check-signing`，再執行 `make universal`。輸出為 `build/iPad USB 模式切換.app`，不會自動安裝。只需目前架構的主程式時可執行 `make`。
-4. 升級前執行 `make verify-update` 和 `make test-signing`。預設比較 `~/Applications/iPad USB 模式切換.app`。若裝在其他位置，建置和驗證時都加上 `INSTALLED_APP="/Applications/iPad USB 模式切換.app"`，並依實際路徑調整。
+3. 執行 `make check-signing`，再執行 `make universal`。輸出為 `build/JAiPad.app`，不會自動安裝。只需目前架構的主程式時可執行 `make`。
+4. 升級前執行 `make verify-update` 和 `make test-signing`。預設比較 `~/Applications/JAiPad.app`。若裝在其他位置，建置和驗證時都加上 `INSTALLED_APP="/Applications/JAiPad.app"`，並依實際路徑調整。
 
 封裝會檢查憑證鏈、指紋、App 識別碼和雙向指定要求。若從臨時簽署轉移或更換憑證，先核對來源並保留可還原的舊版，用另行簽署的副本測試移轉。詳見 [Apple 簽署要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)。
 
@@ -248,4 +253,4 @@ make test-input
 
 如果這個工具對你有幫助，歡迎[透過 PayPal 請我喝杯咖啡](https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C)，支持開發與維護。
 
-<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="掃描 QR Code，透過 PayPal 贊助 iPad USB 模式切換" width="156"></a>
+<a href="https://www.paypal.com/ncp/payment/UPGA5UCMDSC2C"><img src=".github/assets/paypal-qr.png" alt="掃描 QR Code，透過 PayPal 贊助 JAiPad" width="156"></a>

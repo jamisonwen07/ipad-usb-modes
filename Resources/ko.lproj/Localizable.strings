@@ -14,7 +14,7 @@
 "action.usb" = "USB 설정";
 
 /* app */
-"app.name" = "iPad USB 모드";
+"app.name" = "JAiPad";
 "app.status" = "%@: %@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "시스템 설정 → 디스플레이에서 키보드 및 마우스 연결 확인";
 "panel.mode" = "iPad 모드";
 "panel.more" = "추가 작업";
-"panel.quit" = "iPad USB 모드 종료";
+"panel.quit" = "%@ 종료";
 "panel.reading" = "iPad 상태 확인 중";
 "panel.settings" = "설정…";
 "panel.settingsHint" = "언어, 디스플레이, 연결, 자동화, 단축키 및 권한 설정";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "손쉬운 사용";
@@ -176,7 +175,7 @@
 "retry.times" = "%@회";
 
 /* settings */
-"settings.title" = "iPad USB 모드 설정";
+"settings.title" = "%@ 설정";
 
 /* setup */
 "setup.connect" = "신뢰하는 iPad 한 대를 연결하세요";
@@ -184,7 +183,7 @@
 "setup.hint" = "신뢰하는 iPad 한 대를 USB로 연결하고 잠금을 해제하세요. 등록하면 Mac 메뉴 막대에서 모드를 전환할 수 있습니다. USB로 화면 자동 깨우기는 기본적으로 꺼져 있습니다.";
 "setup.later" = "나중에";
 "setup.onlyOne" = "iPad 잠금을 해제하고 Mac에 USB로 연결된 iPad가 한 대뿐인지 확인하세요.";
-"setup.title" = "iPad USB 모드 설정하기";
+"setup.title" = "%@ 설정하기";
 
 /* shortcut */
 "shortcut.conflict" = "다른 앱에서 %@ 단축키를 사용 중일 수 있습니다. 다른 조합을 선택하세요.";

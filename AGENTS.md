@@ -1,4 +1,4 @@
-# iPad USB 模式切換｜協作指南
+# JAiPad｜協作指南
 
 本專案是 macOS 14 以上的選單列 App。Mac 端只安裝一個 App，內建 OpenDisplay 傳送端。iPad 端使用官方 OpenDisplay 接收端。使用方式與相容性請見 [繁體中文說明](README.md) 和 [English guide](README.en.md)。
 
@@ -47,7 +47,7 @@
 
 ## 安裝與公開發行
 
-- **本機安裝**使用固定 Apple Development 身分。`make universal` 產生本機簽署版，不會自動安裝。預設安裝位置為 `~/Applications/iPad USB 模式切換.app`，若位置不同，建置與驗證時都要指定 `INSTALLED_APP`。簽章不符時先查明原因，避免用臨時簽署版覆蓋。
+- **本機安裝**使用固定 Apple Development 身分。`make universal` 產生本機簽署版，不會自動安裝。預設安裝位置為 `~/Applications/JAiPad.app`，若位置不同，建置與驗證時都要指定 `INSTALLED_APP`。簽章不符時先查明原因，避免用臨時簽署版覆蓋。
 - **升級驗證**核對圖形 App 首次啟動紀錄的 `screenRecording=allowed` 與實際傳送結果。`--status` 只能查詢裝置和模式等狀態。不要直接修改 macOS 隱私權資料庫。
 - **版本更新**同步調整 `Info.plist` 的版本與建置號、`Sources/StreamDetails.swift` 的備用版號、兩份 README 的版本和下載連結。提交前檢查作者與提交者使用 GitHub noreply 信箱。
 - **公開發行**依 [BUILD-PUBLIC.md](BUILD-PUBLIC.md) 從同一提交的乾淨原始碼執行 `./Scripts/public-app.sh`。使用腳本輸出的獨立 Universal App，確認兩個架構均為臨時簽章。個人簽署版可能含姓名及信箱，僅留在本機。

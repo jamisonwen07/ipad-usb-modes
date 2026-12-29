@@ -102,7 +102,7 @@ static NSString *actionTitle(PanelAction action) {
 - (void)loadView {
     NSView *root = [[NSView alloc] init];
     self.view = root;
-    self.title = L(@"panel.title");
+    self.title = L(@"app.name");
     self.modePicker = [NSSegmentedControl segmentedControlWithLabels:@[L(@"mode.extend"), L(@"mode.control")]
                                                        trackingMode:NSSegmentSwitchTrackingSelectOne
                                                              target:nil action:NULL];
@@ -226,7 +226,8 @@ static NSString *actionTitle(PanelAction action) {
     self.enrollItem = [self.moreButton.menu addItemWithTitle:L(@"action.enroll") action:NULL keyEquivalent:@""];
     self.enrollItem.image = [NSImage imageWithSystemSymbolName:@"ipad" accessibilityDescription:nil];
     [self.moreButton.menu addItem:NSMenuItem.separatorItem];
-    self.quitItem = [self.moreButton.menu addItemWithTitle:L(@"panel.quit") action:NULL keyEquivalent:@"q"];
+    self.quitItem = [self.moreButton.menu addItemWithTitle:[NSString stringWithFormat:L(@"panel.quit"), self.title]
+                                                      action:NULL keyEquivalent:@"q"];
     self.quitItem.image = [NSImage imageWithSystemSymbolName:@"power" accessibilityDescription:nil];
     self.displayButton = iconButton(L(@"panel.settings"), @"gearshape", L(@"panel.settingsHint"));
     self.detailsButton = iconButton(L(@"page.details"), @"waveform.path.ecg", L(@"panel.detailsHint"));

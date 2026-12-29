@@ -8,14 +8,14 @@ final class DisplaySettingsController: NSWindowController {
     init(sender: DisplaySender) {
         let panel = NSHostingController(rootView: DisplaySettings(sender: sender, options: sender.options))
         let window = NSWindow(contentViewController: panel)
-        window.title = L("settings.title")
+        window.title = L("settings.title", L("app.name"))
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.center()
         super.init(window: window)
     }
 
-    @objc func refreshLanguage() { window?.title = L("settings.title") }
+    @objc func refreshLanguage() { window?.title = L("settings.title", L("app.name")) }
 
     required init?(coder: NSCoder) { nil }
 }

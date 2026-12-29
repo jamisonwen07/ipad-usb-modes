@@ -14,7 +14,7 @@
 "action.usb" = "USB 設定";
 
 /* app */
-"app.name" = "iPad USB モード";
+"app.name" = "JAiPad";
 "app.status" = "%@：%@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "「システム設定 → ディスプレイ」でキーボードとマウスのリンクを確認";
 "panel.mode" = "iPad のモード";
 "panel.more" = "その他の操作";
-"panel.quit" = "iPad USB モードを終了";
+"panel.quit" = "%@を終了";
 "panel.reading" = "iPad の状態を取得中";
 "panel.settings" = "設定…";
 "panel.settingsHint" = "言語、ディスプレイ、接続、自動化、ショートカット、アクセス権を設定";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "アクセシビリティ";
@@ -176,7 +175,7 @@
 "retry.times" = "%@ 回";
 
 /* settings */
-"settings.title" = "iPad USB モード設定";
+"settings.title" = "%@ の設定";
 
 /* setup */
 "setup.connect" = "信頼済みの iPad を 1 台接続してください";
@@ -184,7 +183,7 @@
 "setup.hint" = "信頼済みの iPad を 1 台 USB で接続してロックを解除してください。登録後は Mac のメニューバーでモードを切り替えられます。USB 自動スリープ解除はデフォルトでオフです。";
 "setup.later" = "あとで";
 "setup.onlyOne" = "iPad のロックを解除し、この iPad だけが Mac に USB で接続されていることを確認してください。";
-"setup.title" = "iPad USB モードを設定";
+"setup.title" = "%@を設定";
 
 /* shortcut */
 "shortcut.conflict" = "%@ は別のアプリで使用中の可能性があります。別の組み合わせを選んでください。";

@@ -1,4 +1,4 @@
-iPad USB 模式切換
+JAiPad
 Copyright (c) 2026 jamisonwen07
 
 本整合版使用 GNU General Public License 第 3 版（GPL-3.0）。完整條文見 LICENSE。

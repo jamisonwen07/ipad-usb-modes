@@ -14,7 +14,7 @@
 "action.usb" = "Réglages USB";
 
 /* app */
-"app.name" = "Modes USB de l’iPad";
+"app.name" = "JAiPad";
 "app.status" = "%@ · %@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "Vérifiez la liaison du clavier et de la souris dans Réglages Système → Moniteurs";
 "panel.mode" = "Mode de l’iPad";
 "panel.more" = "Autres actions";
-"panel.quit" = "Quitter Modes USB de l’iPad";
+"panel.quit" = "Quitter %@";
 "panel.reading" = "Lecture de l’état de l’iPad…";
 "panel.settings" = "Réglages…";
 "panel.settingsHint" = "Réglez la langue, les moniteurs, la connexion, l’automatisation, les raccourcis et les autorisations";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "Accessibilité";
@@ -176,7 +175,7 @@
 "retry.times" = "%@";
 
 /* settings */
-"settings.title" = "Réglages de Modes USB de l’iPad";
+"settings.title" = "Réglages de %@";
 
 /* setup */
 "setup.connect" = "Connectez un seul iPad de confiance";
@@ -184,7 +183,7 @@
 "setup.hint" = "Connectez un seul iPad par USB, déverrouillez-le et confirmez que vous faites confiance à ce Mac. Une fois l’iPad enregistré, changez de mode dans la barre des menus du Mac. Le réveil automatique par USB est désactivé par défaut.";
 "setup.later" = "Plus tard";
 "setup.onlyOne" = "Déverrouillez l’iPad et vérifiez qu’il s’agit du seul iPad connecté au Mac par USB.";
-"setup.title" = "Configurer Modes USB de l’iPad";
+"setup.title" = "Configurer %@";
 
 /* shortcut */
 "shortcut.conflict" = "Une autre app utilise peut-être le raccourci %@. Choisissez-en un autre.";

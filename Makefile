@@ -1,5 +1,5 @@
-APP := build/iPad USB 模式切換.app
-INSTALLED_APP ?= $(HOME)/Applications/iPad USB 模式切換.app
+APP := build/JAiPad.app
+INSTALLED_APP ?= $(HOME)/Applications/JAiPad.app
 SOURCES := Sources/main.m Sources/USBWake.m Sources/ModePanel.m Sources/DisplayReminder.m Sources/OpenDisplayReceiver.m
 HEADERS := $(wildcard Sources/*.h)
 VENDOR := Vendor/OpenDisplay
@@ -13,7 +13,7 @@ CFLAGS := -fobjc-arc -target $(TARGET) -Wall -Wextra -Werror
 SWIFTFLAGS := -swift-version 5 -target $(TARGET) -module-cache-path build/ModuleCache -parse-as-library -import-objc-header $(BRIDGE)
 OBJECTS := $(patsubst Sources/%.m,$(OBJ)/%.o,$(SOURCES))
 LICENSES := LICENSE LICENSE-MIT ThirdPartyNotices.txt
-BIN := $(OBJ)/iPadUSBModes
+BIN := $(OBJ)/JAiPad
 
 .PHONY: all universal binary package test check-opendisplay pin-signing check-signing verify-update test-signing preview-input
 all: binary
@@ -34,8 +34,8 @@ $(BIN): $(OBJECTS) $(OBJ)/Sender.o
 universal:
 	$(MAKE) binary ARCH=arm64
 	$(MAKE) binary ARCH=x86_64
-	xcrun lipo -create build/arm64/iPadUSBModes build/x86_64/iPadUSBModes -output build/iPadUSBModes-universal
-	$(MAKE) package EXECUTABLE=build/iPadUSBModes-universal
+	xcrun lipo -create build/arm64/JAiPad build/x86_64/JAiPad -output build/JAiPad-universal
+	$(MAKE) package EXECUTABLE=build/JAiPad-universal
 
 pin-signing:
 	@./Scripts/signing.sh pin "$(IDENTITY)"

@@ -14,7 +14,7 @@
 "action.usb" = "Ajustes de USB";
 
 /* app */
-"app.name" = "Modos USB del iPad";
+"app.name" = "JAiPad";
 "app.status" = "%@ · %@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "Comprueba la conexión del teclado y el ratón en Ajustes del Sistema → Pantallas";
 "panel.mode" = "Modo del iPad";
 "panel.more" = "Más acciones";
-"panel.quit" = "Salir de Modos USB del iPad";
+"panel.quit" = "Salir de %@";
 "panel.reading" = "Consultando el estado del iPad…";
 "panel.settings" = "Ajustes…";
 "panel.settingsHint" = "Configura el idioma, las pantallas, la conexión, la automatización, los atajos y los permisos";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "Accesibilidad";
@@ -176,7 +175,7 @@
 "retry.times" = "%@";
 
 /* settings */
-"settings.title" = "Ajustes de Modos USB del iPad";
+"settings.title" = "Ajustes de %@";
 
 /* setup */
 "setup.connect" = "Conecta un solo iPad de confianza";
@@ -184,7 +183,7 @@
 "setup.hint" = "Conecta un solo iPad por USB, desbloquéalo y confirma que confías en este Mac. Una vez registrado, cambia de modo desde la barra de menús del Mac. El encendido automático de la pantalla por USB está desactivado de forma predeterminada.";
 "setup.later" = "Más tarde";
 "setup.onlyOne" = "Desbloquea el iPad y comprueba que sea el único iPad conectado a tu Mac por USB.";
-"setup.title" = "Configurar Modos USB del iPad";
+"setup.title" = "Configurar %@";
 
 /* shortcut */
 "shortcut.conflict" = "Es posible que otra app ya use %@. Elige otro atajo.";

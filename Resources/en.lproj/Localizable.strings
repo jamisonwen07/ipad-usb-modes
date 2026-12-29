@@ -14,7 +14,7 @@
 "action.usb" = "USB Settings";
 
 /* app */
-"app.name" = "iPad USB Modes";
+"app.name" = "JAiPad";
 "app.status" = "%@: %@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "Check the keyboard and mouse link in System Settings → Displays";
 "panel.mode" = "iPad Mode";
 "panel.more" = "More Actions";
-"panel.quit" = "Quit iPad USB Modes";
+"panel.quit" = "Quit %@";
 "panel.reading" = "Reading iPad status…";
 "panel.settings" = "Settings…";
 "panel.settingsHint" = "Adjust language, displays, connections, automation, shortcuts and permissions";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "Accessibility";
@@ -176,7 +175,7 @@
 "retry.times" = "%@";
 
 /* settings */
-"settings.title" = "iPad USB Modes Settings";
+"settings.title" = "%@ Settings";
 
 /* setup */
 "setup.connect" = "Connect one trusted iPad";
@@ -184,7 +183,7 @@
 "setup.hint" = "Connect one trusted iPad by USB and unlock it. After registration, use the Mac menu bar to switch modes. Automatic USB wake is off by default.";
 "setup.later" = "Later";
 "setup.onlyOne" = "Unlock the iPad and make sure it’s the only iPad connected to your Mac via USB.";
-"setup.title" = "Set Up iPad USB Modes";
+"setup.title" = "Set Up %@";
 
 /* shortcut */
 "shortcut.conflict" = "%@ may be in use by another app. Choose a different shortcut.";

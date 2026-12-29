@@ -327,7 +327,7 @@ static const char *describeState(GateState state, BOOL wireless) {
     [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
     if (!self.identifier.length && self.canReadDevice) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            NSAlert *alert = [self alertWithMessage:L(@"setup.title")
+            NSAlert *alert = [self alertWithMessage:[NSString stringWithFormat:L(@"setup.title"), L(@"app.name")]
                                             detail:L(@"setup.hint")];
             [alert addButtonWithTitle:L(@"setup.enroll")];
             [alert addButtonWithTitle:L(@"setup.later")];

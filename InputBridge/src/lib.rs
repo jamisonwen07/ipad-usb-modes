@@ -78,7 +78,7 @@ fn select<'a>(
 async fn registered(id: &str, wireless: bool) -> Result<UsbmuxdProvider> {
     let list = UsbmuxdConnection::default().await?.get_devices().await?;
     let d = select(&list, id, wireless).ok_or("missing or ambiguous target")?;
-    Ok(d.to_provider(UsbmuxdAddr::default(), "iPad USB Modes"))
+    Ok(d.to_provider(UsbmuxdAddr::default(), "JAiPad"))
 }
 
 impl Device {

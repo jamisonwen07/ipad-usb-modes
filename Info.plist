@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>iPad USB 模式切換</string>
+    <string>JAiPad</string>
     <key>CFBundleExecutable</key>
-    <string>iPad USB Modes</string>
+    <string>JAiPad</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.jamisonwen07.ipad-usb-modes</string>
     <key>CFBundleName</key>
-    <string>iPad USB 模式切換</string>
+    <string>JAiPad</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon.icns</string>
     <key>CFBundlePackageType</key>
@@ -17,7 +17,7 @@
     <key>CFBundleShortVersionString</key>
     <string>0.7.0</string>
     <key>CFBundleVersion</key>
-    <string>19</string>
+    <string>20</string>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleLocalizations</key>

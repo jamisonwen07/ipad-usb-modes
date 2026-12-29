@@ -43,6 +43,11 @@ for table, required in [("Localizable", keys), ("InfoPlist", {"CFBundleName", "C
     reference = read("en", table)
     for lang in languages:
         rows = read(lang, table)
+        names = ["app.name"] if table == "Localizable" else ["CFBundleName", "CFBundleDisplayName"]
+        if any(rows.get(key) != info["CFBundleDisplayName"] for key in names):
+            raise SystemExit(f"{lang}/{table}: app name differs from Info.plist")
+        if table == "Localizable" and any(arguments(rows[key]) != 1 for key in ("panel.quit", "settings.title", "setup.title")):
+            raise SystemExit(f"{lang}: missing app name placeholder")
         if rows.keys() != required:
             raise SystemExit(f"{lang}/{table}: missing {required - rows.keys()}, unused {rows.keys() - required}")
         for key, value in rows.items():

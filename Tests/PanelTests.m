@@ -98,7 +98,8 @@ int main(void) {
         NSCAssert([panel.moreButton.menu.itemArray containsObject:panel.enrollItem] &&
                   [panel.moreButton.menu.itemArray containsObject:panel.soloPreviewItem] &&
                   [panel.moreButton.menu.itemArray containsObject:panel.stopPreviewItem] &&
-                  [panel.quitItem.keyEquivalent isEqual:@"q"], @"More menu");
+                  [panel.quitItem.title containsString:panel.title] &&
+                  ![panel.quitItem.title containsString:@"%@"] && [panel.quitItem.keyEquivalent isEqual:@"q"], @"More menu");
         for (NSButton *item in @[panel.displayButton, panel.detailsButton, panel.agentHelpButton]) {
             NSCAssert(item.image && item.imagePosition == NSImageOnly && item.toolTip.length &&
                       item.accessibilityLabel.length && item.accessibilityHelp.length, @"Named toolbar icons");
@@ -221,7 +222,9 @@ int main(void) {
         snapshot(content, @"build/settings-control-agent.png");
         [sender.options showGeneral];
         [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.2]];
-        NSCAssert([settings.window.title isEqual:L(@"settings.title")], @"Window title");
+        NSString *settingsTitle = [NSString stringWithFormat:L(@"settings.title"), panel.title];
+        NSCAssert([settings.window.title isEqual:settingsTitle],
+                  @"Window title must use the same app name as the menu");
         snapshot(content, @"build/settings-general.png");
         printf("Menu and settings views rendered. Tab order verified.\n");
     }

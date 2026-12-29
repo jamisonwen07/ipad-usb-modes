@@ -14,7 +14,7 @@
 "action.usb" = "USB 设置";
 
 /* app */
-"app.name" = "iPad USB 模式切换";
+"app.name" = "JAiPad";
 "app.status" = "%@：%@";
 
 /* automation */
@@ -117,11 +117,10 @@
 "panel.linkHint" = "打开“系统设置 → 显示器”，检查键盘和鼠标连接";
 "panel.mode" = "iPad 使用模式";
 "panel.more" = "更多操作";
-"panel.quit" = "退出 iPad USB 模式切换";
+"panel.quit" = "退出 %@";
 "panel.reading" = "正在读取 iPad 状态";
 "panel.settings" = "设置…";
 "panel.settingsHint" = "调整语言、显示器、设备与连接、自动化、快捷键和权限";
-"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "辅助功能";
@@ -176,7 +175,7 @@
 "retry.times" = "%@ 次";
 
 /* settings */
-"settings.title" = "iPad USB 模式切换设置";
+"settings.title" = "%@ 设置";
 
 /* setup */
 "setup.connect" = "请连接一台已信任的 iPad";
@@ -184,7 +183,7 @@
 "setup.hint" = "请通过 USB 连接一台已信任的 iPad 并解锁。登记后可在 Mac 菜单栏切换模式。USB 自动亮屏默认关闭。";
 "setup.later" = "稍后";
 "setup.onlyOne" = "请解锁 iPad，并确认目前只有这一台 iPad 通过 USB 连接到 Mac。";
-"setup.title" = "设置 iPad USB 模式切换";
+"setup.title" = "设置 %@";
 
 /* shortcut */
 "shortcut.conflict" = "无法使用 %@，可能与其他 App 冲突。请另选一组。";

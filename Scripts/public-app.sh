@@ -7,15 +7,15 @@ make binary ARCH=arm64
 make binary ARCH=x86_64
 make preview-input
 out=$(mktemp -d build/public.XXXXXX)
-app="$out/iPad USB 模式切換.app"
+app="$out/JAiPad.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 cp Resources/AppIcon.icns LICENSE LICENSE-MIT ThirdPartyNotices.txt "$app/Contents/Resources/"
 cp -R Resources/*.lproj "$app/Contents/Resources/"
-xcrun lipo -create build/arm64/iPadUSBModes build/x86_64/iPadUSBModes -output "$app/Contents/MacOS/iPad USB Modes"
+xcrun lipo -create build/arm64/JAiPad build/x86_64/JAiPad -output "$app/Contents/MacOS/JAiPad"
 ./Scripts/package-input.sh "$app"
 helper="$app/Contents/MacOS/PreviewInput"
-main="$app/Contents/MacOS/iPad USB Modes"
+main="$app/Contents/MacOS/JAiPad"
 # Linked native objects can retain absolute paths in the Mach-O debug map
 # even with Rust path remapping enabled. Only strip the public copies.
 for binary in "$main" "$helper"; do
