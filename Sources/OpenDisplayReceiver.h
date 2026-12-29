@@ -1,7 +1,5 @@
 #import <Foundation/Foundation.h>
 
-NSURL *OpenDisplayDeveloperDirectory(void);
-NSNumber *OpenDisplayReceiverPasscodeRequired(NSURL *developerDirectory, NSString *identifier);
-BOOL OpenDisplayReceiverCanLaunch(NSURL *developerDirectory, NSString *identifier);
-NSTask *OpenDisplayReceiverLaunchTask(NSURL *developerDirectory, NSString *identifier);
-NSString *PreviewDeviceUUID(NSURL *developerDirectory, NSString *identifier);
+// Fallback on the serial probe queue when MobileDevice temporarily cannot read the lock state.
+NSNumber *OpenDisplayReceiverPasscodeRequired(NSString *identifier, BOOL wireless);
+BOOL EnablePairedWiFi(NSString *identifier);

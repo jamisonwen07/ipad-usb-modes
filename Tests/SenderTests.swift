@@ -47,7 +47,10 @@ struct SenderTests {
             (.landscapeLeft, CGPoint(x: 0.875, y: 0.25), CGPoint(x: 0.875, y: 0.75)),
             (.landscapeRight, CGPoint(x: 0.125, y: 0.75), CGPoint(x: 0.125, y: 0.25))
         ]
+        precondition(PreviewOrientation(interfaceValue: 0) == nil)
+        precondition(PreviewOrientation(interfaceValue: 5) == nil)
         for (index, tuple) in directions.enumerated() {
+            precondition(PreviewOrientation(interfaceValue: Int32(index + 1)) == tuple.0)
             let (direction, start, end) = tuple
             let wide = index >= 2
             precondition(direction.native(pt, landscape: wide) == start)
@@ -76,6 +79,10 @@ struct SenderTests {
         precondition(PreviewCommand.usage(for: "a") == 4 && PreviewCommand.usage(for: "0") == 39)
         precondition(PreviewCommand.usage(for: "中文") == nil && PreviewCommand.usage(for: "\r") == nil)
         print("Four iPad directions, swipe endpoints, frame mismatch, letterboxing and key filters passed.")
+        precondition(PreviewAction(["home", "id"], size: portraitSize)?.events.first?.action == .home)
+        precondition(PreviewAction(["home"], size: portraitSize) == nil)
+        precondition(PreviewAction(["home", ""], size: portraitSize) == nil)
+        precondition(PreviewAction(["home", "id", "extra"], size: portraitSize) == nil)
         let tap = PreviewAction(["tap", "id", "300", "200"], size: portraitSize)!
         precondition(tap.events.count == 2 && tap.events.first?.point == pt && tap.events.last?.point == pt)
         let swipe = PreviewAction(["swipe", "id", "0", "0", "800", "600"], size: CGSize(width: 1600, height: 1200))!
@@ -131,6 +138,7 @@ struct SenderTests {
         precondition(!grace.hold(wasReady: false, temporarilyUnknown: false, now: 5))
         precondition(grace.hold(wasReady: true, temporarilyUnknown: true, now: 6))
         precondition(!grace.hold(wasReady: true, temporarilyUnknown: false, now: 7))
+        await testPreviewModes(defaults)
         let preview = USBPreview(defaults: defaults)
         var pending: ((String?) -> Void)?
         var checks = 0
@@ -179,12 +187,38 @@ struct SenderTests {
         precondition(!rejected.active && rejected.failed && !rejected.wantsAgent && !rejected.agentEnabled)
         print("Agent master switch, foreground preference, standalone preview and cancellation passed.")
         print("USB preview matching, cancellation and Universal Control evidence passed.")
+        let migrating = USBPreview(defaults: defaults)
+        var requests: [((String?) -> Void)] = []
+        migrating.verify = { requests.append($0) }
+        migrating.setAgentAccess(true)
+        migrating.setAgentForeground(false)
+        migrating.useWireless(false, ready: false)
+        precondition(migrating.active && migrating.transitioning && !migrating.agentEnabled)
+        migrating.useWireless(true, ready: true)
+        migrating.useWireless(true, ready: true)
+        requests[0](nil) // A stale USB probe must not end the network session.
+        precondition(requests.count == 2 && migrating.wireless && migrating.wantsAgent && !migrating.wantsWindow)
+        migrating.useWireless(false, ready: true)
+        requests[1](nil)
+        precondition(requests.count == 3 && !migrating.wireless && !migrating.transitioning && migrating.active)
+        migrating.useWireless(false, ready: false)
+        migrating.stop()
+        migrating.useWireless(true, ready: true)
+        requests[2]("cancelled")
+        precondition(!migrating.active && !migrating.wantsAgent && requests.count == 3)
+        print("USB / Wi-Fi handoff, stale callbacks, presentation and stop passed.")
         let records: [[String: Any]] = [
             ["DeviceID": 1, "SerialNumber": "ab12", "ConnectionType": "Network"],
             ["DeviceID": 2, "SerialNumber": "another", "ConnectionType": "USB"],
             ["DeviceID": 3, "SerialNumber": "AB-12", "ConnectionType": "USB"]
         ]
         let usb = records.compactMap(Usbmux.device(fromProperties:))
+        precondition(Usbmux.candidates(records, wireless: true).isEmpty)
+        let wifi = Usbmux.candidates(Array(records.prefix(2)), wireless: true)
+        precondition(Usbmux.candidates(records, wireless: false) == usb)
+        precondition(wifi.count == 1 && Usbmux.enrolledDevice("AB-12", in: wifi)?.deviceID == 1)
+        precondition(Usbmux.enrolledDevice("another", in: wifi) == nil)
+        precondition(Usbmux.enrolledDevice("ab12", in: wifi + wifi) == nil)
         precondition(usb.count == 2)
         precondition(Usbmux.enrolledDevice("ab12", in: usb)?.deviceID == 3)
         precondition(Usbmux.enrolledDevice("missing", in: usb) == nil)
@@ -207,6 +241,11 @@ struct SenderTests {
             fatalError("A cancelled sender must never begin dialing")
         } catch is CancellationError {}
         let settings = DeviceOptions()
+        precondition(!settings.wirelessAllowed && !settings.savingWireless)
+        settings.updateWireless(false, saving: true)
+        precondition(!settings.wirelessAllowed && settings.savingWireless)
+        settings.updateWireless(true, saving: false)
+        precondition(settings.wirelessAllowed && !settings.savingWireless)
         settings.showConnection()
         precondition(settings.page == .details)
         settings.showPermissions()
@@ -282,16 +321,91 @@ struct SenderTests {
         print("USB selection, protocol, desktop, quality and cancellation checks passed.")
     }
 
+    @MainActor static func testPreviewModes(_ defaults: UserDefaults) async {
+        let untouched = USBPreview(defaults: defaults)
+        precondition(untouched.usbMode == .compatibility && untouched.usesDeviceFrames && !untouched.active)
+        defaults.set("unknown", forKey: "USBPreviewMode")
+        let preview = USBPreview(defaults: defaults)
+        precondition(preview.usbMode == .compatibility)
+        precondition(DeviceFrameStream.arguments(wireless: false) == ["--frames"])
+        precondition(DeviceFrameStream.arguments(wireless: true) == ["--wifi", "--frames"])
+        precondition(PreviewInputClient.Purpose.preparePreview.arguments == ["--prepare-preview"])
+        var requests: [((String?) -> Void)] = []
+        preview.verify = { requests.append($0) }
+        preview.selectUSBMode(.smooth)
+        precondition(!preview.usesDeviceFrames && requests.isEmpty && !preview.wantsAgent)
+        precondition(USBPreview(defaults: defaults).usbMode == .smooth)
+        preview.setAgentAccess(true)
+        preview.selectUSBMode(.smooth)
+        precondition(requests.count == 1)
+        preview.selectUSBMode(.compatibility)
+        requests[0](nil)
+        precondition(requests.count == 2 && preview.wantsAgent && preview.wantsWindow && preview.usesDeviceFrames)
+        preview.useWireless(true, ready: true)
+        requests[1](nil)
+        preview.setAgentForeground(false)
+        preview.selectUSBMode(.smooth)
+        precondition(requests.count == 3 && preview.usesDeviceFrames && preview.wireless)
+        preview.useWireless(false, ready: true)
+        requests[2](nil)
+        precondition(!preview.usesDeviceFrames && !preview.wantsWindow && preview.wantsAgent && requests.count == 4)
+        preview.useWireless(false, ready: false)
+        preview.selectUSBMode(.compatibility)
+        precondition(requests.count == 4 && preview.transitioning)
+        preview.useWireless(false, ready: true)
+        precondition(requests.count == 5 && preview.usesDeviceFrames)
+        preview.setAgentForeground(true)
+        preview.stop()
+        requests[4](nil)
+        precondition(!preview.active && !preview.wantsAgent && !preview.agentEnabled)
+        let solo = USBPreview(defaults: defaults)
+        solo.verify = { requests.append($0) }
+        solo.toggleStandalonePreview()
+        solo.selectUSBMode(.smooth)
+        solo.selectUSBMode(.compatibility)
+        precondition(solo.wantsWindow && !solo.wantsAgent && !solo.agentEnabled && requests.count == 8)
+        requests[7](nil)
+        precondition(solo.stopping && solo.label == L("preview.stopping"))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        precondition(!solo.active && solo.failed && solo.label == L("preview.compatibilityFailed"))
+        precondition(USBPreview(defaults: defaults).usbMode == .compatibility && requests.count == 8)
+        print("USB preview defaults, persistence, live switches, stale responses and Wi-Fi isolation passed.")
+    }
+
     @MainActor static func lifecycle(_ info: PhoneInfo) throws {
         let model = DisplaySender()
+        func report() -> ConnectionReport {
+            ConnectionReport(sender: model, at: ProcessInfo.processInfo.systemUptime)
+        }
+        model.panelStatus(L("control.linked"), detail: L("control.verify"), device: L("device.unlocked"),
+                          link: .connected, preview: L("preview.off"), agent: nil)
+        let control = report()
+        precondition(control.section == L("mode.control"))
+        precondition(control.rows.map(\.0) == [L("stream.keyboard"), L("stream.device"), L("stream.preview"), L("stream.agent")])
+        precondition(control.rows.map(\.1) == [L("stream.linked"), L("device.unlocked"), L("preview.off"), L("stream.agentOff")])
+        precondition(!control.diagnostics.contains("—") && !control.diagnostics.contains(L("stream.fps")))
+        for (state, expected) in [(ControlConnection.disconnected, L("stream.unlinked")), (.unknown, L("stream.unknown"))] {
+            model.panelStatus(state == .unknown ? L("control.enabled") : L("control.unlinked"), detail: "",
+                              device: L("wifi.unlocked"), link: state, preview: "Wi-Fi · 1536 × 2048", agent: L("preview.ready"))
+            let wifi = report()
+            precondition(wifi.rows.map(\.1) == [expected, L("wifi.unlocked"), "Wi-Fi · 1536 × 2048", L("preview.ready")])
+            precondition(wifi.diagnostics.contains(expected) && !wifi.diagnostics.contains(L("device.unlocked")))
+        }
+        model.panelStatus(L("status.idle"), detail: "", device: L("device.unlocked"), link: .unknown, preview: nil, agent: nil)
+        precondition(report().rows.map(\.0) == [L("stream.status"), L("stream.device")])
         let first = MacSender(transport: .usb(udid: "test", port: 9000), name: "iPad", mode: .extend)
         model.attach(first, offsetKey: "test.serial")
         precondition(model.isWaiting)
         first.onHello?(info)
         precondition(model.phase == .preparing && !model.isStreaming && model.sizes.count == 4)
+        precondition(!report().diagnostics.contains("—") && !report().diagnostics.contains(L("stream.fps")))
         let config = try VideoStreamConfiguration.make(source: info.facts.pixels, quality: .best)
         first.onStreamEvent?(.streaming(config))
         precondition(model.isStreaming && model.statusDetail.contains("2048") && model.statusDetail.contains(model.quality.localizedTitle))
+        let streaming = report()
+        precondition(streaming.diagnostics.contains("USB · iPad") && streaming.diagnostics.contains("2048"))
+        precondition(streaming.diagnostics.contains(L("stream.fps")) && streaming.diagnostics.contains(L("stream.codec")))
+        precondition(!streaming.diagnostics.contains(L("stream.keyboard")))
         let previous = LanguageSettings.shared.selection
         let started = model.metrics.started
         var translated = Set<String>()
@@ -307,7 +421,17 @@ struct SenderTests {
         print("Live language switches preserved the active sender.")
         first.onStreamEvent?(.reconnecting)
         precondition(!model.isStreaming && model.metrics.reconnects == 1)
+        precondition(report().rows.map(\.0) == [L("stream.status"), L("stream.device"), L("stream.duration"), L("stream.reconnects")])
         first.onStreamEvent?(.streaming(config))
+        model.suspendForHandoff()
+        model.suspendForHandoff()
+        first.onStreamEvent?(.streaming(config))
+        precondition(!model.isStreaming && model.metrics.reconnects == 2 && model.metrics.started == started)
+        model.useWireless(true)
+        first.onStreamEvent?(.streaming(config))
+        precondition(model.isStreaming && model.wireless && model.metrics.reconnects == 2)
+        precondition(report().diagnostics.contains("Wi-Fi · iPad"))
+        print("Mode-specific connection details and diagnostics checks passed.")
         first.onCaptureStoppedByUser?()
         precondition(model.phase == .paused && model.configuration == nil && model.metrics.started == nil)
         first.onStreamEvent?(.streaming(config))

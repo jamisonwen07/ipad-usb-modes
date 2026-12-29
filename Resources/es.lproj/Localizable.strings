@@ -21,7 +21,7 @@
 "automation.extend" = "Al ampliar la pantalla";
 "automation.open" = "Abrir OpenDisplay automáticamente en el iPad";
 "automation.remind" = "Mostrar un recordatorio al ampliar la pantalla";
-"automation.requirements" = "Requiere la versión completa de Xcode y un iPad enlazado por USB con el modo de desarrollador activado.";
+"automation.requirements" = "Conecta un iPad que confíe en este Mac, desbloquéalo y activa el modo de desarrollador.";
 
 /* control */
 "control.check" = "Comprueba Control universal en Ajustes del Sistema → Pantallas → Avanzado.";
@@ -34,13 +34,13 @@
 
 /* device */
 "device.hint" = "Para registrar o sustituir un iPad, conecta un solo iPad, desbloquéalo y confirma que confías en este Mac.";
-"device.locked" = "USB conectado · Bloqueado";
+"device.locked" = "USB · Bloqueado";
 "device.missing" = "iPad sin conexión USB";
 "device.reading" = "Comprobando USB…";
 "device.registered" = "iPad registrado";
 "device.trusted" = "Dispositivo de confianza";
 "device.unknown" = "USB conectado · Estado desconocido";
-"device.unlocked" = "USB conectado · Desbloqueado";
+"device.unlocked" = "USB · Desbloqueado";
 "device.unreadable" = "Estado del iPad no disponible";
 "device.unregistered" = "Ningún iPad registrado";
 
@@ -101,7 +101,7 @@
 "page.about" = "Acerca de";
 "page.automation" = "Automatización";
 "page.details" = "Detalles de conexión";
-"page.device" = "Dispositivo y USB";
+"page.device" = "Dispositivo y conexión";
 "page.display" = "Pantallas";
 "page.general" = "General";
 "page.permissions" = "Permisos";
@@ -112,7 +112,7 @@
 "panel.attention" = "%@, se requiere tu atención";
 "panel.checking" = "Comprobando el iPad…";
 "panel.controlHint" = "Usa el teclado y el ratón del Mac en el iPad";
-"panel.detailsHint" = "Consulta los fotogramas por segundo, el caudal de datos y la duración de la sesión en tiempo real";
+"panel.detailsHint" = "Ver el estado del teclado, el ratón, la vista previa o la transmisión de pantalla";
 "panel.extendHint" = "Amplía el escritorio del Mac al iPad con OpenDisplay";
 "panel.linkHint" = "Comprueba la conexión del teclado y el ratón en Ajustes del Sistema → Pantallas";
 "panel.mode" = "Modo del iPad";
@@ -120,7 +120,8 @@
 "panel.quit" = "Salir de Modos USB del iPad";
 "panel.reading" = "Consultando el estado del iPad…";
 "panel.settings" = "Ajustes…";
-"panel.settingsHint" = "Configura el idioma, las pantallas, el USB, la automatización, los atajos y los permisos";
+"panel.settingsHint" = "Configura el idioma, las pantallas, la conexión, la automatización, los atajos y los permisos";
+"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "Accesibilidad";
@@ -150,20 +151,18 @@
 "quality.label" = "Calidad";
 "quality.note" = "Al cambiar la calidad se reinicia la transmisión. La resolución y el códec dependen de los dispositivos.";
 "quality.scale" = "Escala de captura";
-"quality.stream" = "Transmisión por USB";
+"quality.stream" = "Transmisión";
 
 /* receiver */
-"receiver.check" = "Mantén la conexión USB y comprueba que OpenDisplay esté abierto en el iPad.";
+"receiver.check" = "Mantén la conexión y comprueba que OpenDisplay esté abierto en el iPad.";
 "receiver.install" = "Comprueba que OpenDisplay esté instalado en el iPad o ábrelo manualmente.";
-"receiver.launchFailed" = "Xcode no pudo abrir la app. Ábrela manualmente en el iPad.";
 "receiver.launching" = "Abriendo OpenDisplay en el iPad…";
-"receiver.noXcode" = "No se encontró Xcode. Abre OpenDisplay manualmente en el iPad.";
 "receiver.pair" = "Abre la app manualmente o comprueba que el iPad esté desbloqueado, enlazado por USB y en modo de desarrollador.";
 "receiver.waiting" = "Esperando al iPad…";
 
 /* reminder */
 "reminder.done" = "Entendido";
-"reminder.hint" = "Desbloquea el iPad y mantén el cable USB conectado. El escritorio se ampliará automáticamente al abrir OpenDisplay.";
+"reminder.hint" = "Desbloquea el iPad y mantén la conexión. El escritorio se ampliará automáticamente al abrir OpenDisplay.";
 "reminder.suppress" = "No volver a mostrar";
 
 /* retry */
@@ -211,17 +210,17 @@
 "status.failedHint" = "Revisa el permiso de grabación de pantalla y OpenDisplay en el iPad. Vuelve a intentarlo.";
 "status.idle" = "Sin conexión";
 "status.idleHint" = "Conecta y desbloquea el iPad registrado y elige «Ampliar pantalla».";
-"status.keepUnlocked" = "Mantén el iPad desbloqueado y conectado por USB.";
+"status.keepUnlocked" = "Mantén el iPad desbloqueado y conectado.";
 "status.manual" = "El cambio automático al conectar por USB está desactivado.";
 "status.mirror" = "Duplicando pantalla";
 "status.open" = "Abre OpenDisplay en el iPad";
-"status.openHint" = "Mantén el cable USB conectado y OpenDisplay en primer plano en el iPad.";
+"status.openHint" = "Mantén la conexión y OpenDisplay en primer plano en el iPad.";
 "status.paused" = "Se ha dejado de compartir la pantalla";
 "status.permission" = "Se requiere grabación de pantalla";
 "status.permissionHint" = "Permite la grabación para enviar la imagen al iPad.";
 "status.preparing" = "Ampliando el escritorio…";
 "status.preparingMirror" = "Preparando la duplicación…";
-"status.reconnecting" = "USB desconectado. Reconectando…";
+"status.reconnecting" = "Reconectando…";
 "status.recovering" = "Reanudando la captura de pantalla…";
 "status.resume" = "Elige «Reconectar» para reanudar.";
 "status.retryHint" = "Comprueba OpenDisplay en el iPad o vuelve a conectar manualmente.";
@@ -234,6 +233,15 @@
 "status.unsupported" = "Esta versión de macOS no puede consultar el estado del iPad.";
 
 /* stream */
+"stream.agent" = "Agent";
+"stream.agentOff" = "Desactivado";
+"stream.controlNote" = "macOS indica el estado del teclado y el ratón. USB o Wi-Fi indica cómo se conecta la app al iPad. El teclado y el ratón pueden usar otra conexión.";
+"stream.device" = "Conexión de la app al iPad";
+"stream.keyboard" = "Teclado y ratón";
+"stream.linked" = "Conectados";
+"stream.preview" = "Vista previa del iPad";
+"stream.unknown" = "Sin confirmar";
+"stream.unlinked" = "Desconectados";
 "stream.codec" = "Códec de vídeo";
 "stream.copied" = "Copiado";
 "stream.copy" = "Copiar diagnóstico";
@@ -281,13 +289,16 @@
 "wake.yes" = "Sí, activar";
 
 /* xcode */
-"xcode.required" = "Se requiere la versión completa de Xcode";
-"xcode.setup" = "Instala y abre Xcode, enlaza el iPad por USB y activa el modo de desarrollador en el iPad antes de activar esta función.";
 "control.linked" = "Control Universal conectado";
 "control.unlinked" = "Teclado y ratón sin enlazar";
 "control.verify" = "Mueve el puntero al iPad para verificarlo.";
 "control.relink" = "Volver a enlazar…";
 "preview.title" = "Vista del iPad por USB";
+"preview.usbMode" = "Modo de vista previa por USB";
+"preview.compatibility" = "Compatibilidad";
+"preview.smooth" = "Fluidez";
+"preview.usbNote" = "Compatibilidad mantiene el audio en el iPad, se actualiza más despacio y requiere el modo de desarrollador. Fluidez es más rápido, pero puede silenciar los altavoces del iPad.";
+"preview.compatibilityFailed" = "No se pudo iniciar la vista previa. Revisa los ajustes de desarrollador o elige Fluidez en la vista previa por USB.";
 "preview.starting" = "Preparando la vista…";
 "preview.stopping" = "Cerrando la vista…";
 "preview.failed" = "No se puede abrir la vista. Conecta un solo iPad desbloqueado e inténtalo de nuevo.";
@@ -303,7 +314,7 @@
 "touch.rotation" = "Revisa el giro";
 "touch.orientationHint" = "Desbloquea el giro y espera a que gire la pantalla. Haz clic para desactivar el control.";
 "touch.failed" = "Solo vista";
-"touch.requirements" = "Comprueba la compatibilidad de Xcode, el enlace USB, el modo de desarrollador y el desbloqueo del iPad. Haz clic para reintentar.";
+"touch.requirements" = "Control táctil no disponible. Comprueba el enlace USB, el desbloqueo y el modo de desarrollador. Conéctate a internet si se requiere una imagen y pulsa para reintentar.";
 
 "preview.agentFailed" = "Sin acceso";
 "preview.stopAll" = "Detener todo";
@@ -317,6 +328,25 @@
 "preview.closeSolo" = "Cerrar la vista previa";
 "preview.switchSolo" = "Detener Agent y ver solo la vista previa";
 "preview.soloStatus" = "Solo vista previa · Agent desactivado";
+"preview.accessInfo" = "Acerca del acceso de Agent";
 "preview.agentHint" = "Al activarlo, otras apps de tu cuenta de Mac también podrán ver y controlar el iPad.";
 "preview.hint" = "Cerrar la vista previa mantiene el acceso de Agent y de otras apps de tu cuenta de Mac.";
 "preview.backgroundHint" = "Vista previa oculta. Las apps de tu cuenta de Mac aún pueden ver y controlar el iPad.";
+"input.prepare" = "¿Preparar la imagen de desarrollo del iPad?";
+"input.privacy" = "Si es necesario, se descargará y verificará una imagen de doronz88/DeveloperDiskImage en GitHub para montarla en el iPad. Si no hay una firma en caché, se enviarán a Apple por HTTPS el identificador del chip (ECID), los datos de hardware, un valor de un solo uso y los hashes de la imagen para su firma. No se enviarán capturas de pantalla.";
+"input.proceed" = "Preparar imagen";
+"input.developer" = "Activa el modo de desarrollador en el iPad";
+"input.developerHint" = "En Ajustes → Privacidad y seguridad, activa el modo de desarrollador, reinicia, confirma y vuelve a intentarlo. Si falta el interruptor, puedes pedir que aparezca. La app no activará el modo ni reiniciará el iPad.";
+"input.reveal" = "Mostrar opción";
+"wifi.toggle" = "Permitir conexión automática por Wi-Fi";
+"wifi.note" = "Se prioriza USB. Al quitar el cable se usa Wi-Fi con el mismo iPad. Al volver a conectarlo se usa USB. Solo en redes privadas de confianza.";
+"wifi.saving" = "Configurando Wi-Fi…";
+"wifi.confirm" = "¿Permitir que este iPad se conecte por Wi-Fi?";
+"wifi.privacy" = "Se mostrará el iPad por Wi-Fi en Finder. Para dejar de mostrarlo, desactiva esa opción en Finder. OpenDisplay transmite por la red local sin cifrado ni autenticación. Usa solo redes privadas de confianza. La vista previa inalámbrica requiere el modo de desarrollador y se actualiza más despacio.";
+"wifi.allow" = "Permitir conexión automática";
+"wifi.failed" = "No se pudo configurar Wi-Fi. Conecta por USB el iPad registrado y desbloquéalo.";
+"wifi.locked" = "Wi-Fi · Bloqueado";
+"wifi.unlocked" = "Wi-Fi · Desbloqueado";
+"wifi.wait" = "Conecta por USB o usa la misma red Wi-Fi de confianza.";
+"wifi.switching" = "Cambiando de conexión…";
+"wifi.preview" = "Vista previa del iPad por Wi-Fi";

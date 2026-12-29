@@ -1,13 +1,13 @@
 # OpenDisplay 維護
 
-上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.4.0 使用 v1.37.1，對應協定版本 3。
+上游為 [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay)。[VERSION](VERSION) 記錄正式標籤與完整 commit。v0.7.0 使用 v1.37.1，對應協定版本 3。
 
 | 位置 | 作用 |
 | --- | --- |
 | `Upstream/opendisplay/` | 獨立完整 Git 倉庫，包含所有平台、標籤與歷史。由本專案的 .gitignore 排除，無須跟著 App 出貨。 |
 | `Vendor/OpenDisplay/Mac`、`Shared` | 本專案實際編譯的傳送端原始碼。隨專案納入版本控制，不依賴上游倉庫存在。 |
 | `Sources/DisplaySender.swift` | Objective-C 與 Swift 的連線橋接，管理已登錄裝置、設定與狀態。 |
-| `Sources/DisplaySettings.swift` | 五語設定、權限和顯示器控制。 |
+| `Sources/DisplaySettings.swift` | 八語設定、權限和顯示器控制。 |
 | `Sources/Localization.swift`、`Resources/*.lproj` | 選單與串流介面共用的語系資源。調整狀態文字後執行 `make check-localizations`。 |
 | `Sources/SenderLog.swift` | 以系統私密除錯訊息取代上游文字日誌。 |
 
@@ -35,8 +35,8 @@ git -C Upstream/opendisplay show "$base:Mac/MacSender.swift" | diff -u - Vendor/
 
 ## 更新時要保留的差異
 
-- `Mac/Usbmux.swift` 每次連線都要唯一匹配登錄的有線裝置，容許識別碼大小寫和連字號的差異。找不到時不可連到清單第一台。連線建立時只允許完成回呼一次。
-- `Mac/MacSender.swift` 保留串流生命週期回報、取消與失效回呼防護、第一個影格送出判斷及本機模擬測試入口。省略 Android 專用連線、跨 Mac 鍵鼠操作及測試畫面。正式介面只建立 USB 連線。
+- `Mac/Usbmux.swift` 每次連線都要唯一匹配登錄裝置的指定路徑（預設 USB，使用者同意且已配對時才可切換到 Network），容許識別碼大小寫和連字號的差異。找不到時不可連到清單第一台。連線建立時只允許完成回呼一次。
+- `Mac/MacSender.swift` 保留串流生命週期回報、取消與失效回呼防護、第一個影格送出判斷及本機模擬測試入口。省略 Android 專用連線、跨 Mac 鍵鼠操作及測試畫面。正式介面以 USB 優先，無線也經過系統 usbmuxd，不接受任意主機。保留 `switchTransport(to:)` 在切換時重建連線、重置影格回報並沿用既有虛擬顯示器。
 - 鏡像初次擷取和接收端重新協商時都要用指定顯示器 ID，禁止在來源消失時選取清單第一台。保留 `MacSender.extendedDisplay` 及 `VirtualDisplay.place(at:)`，手動移動要同步更新位置記憶和自動還原目標。
 - 本工具有自己的選單與設定。不要將上游 `OpenSidecarMacApp.swift`、Sparkle、上游更新程序或第二個 App 入口加入建置。檢查上游的連線管理、顯示器識別、設定及權限是否有要移植的新行為。
 - 依新標籤檢查 `LICENSE`、`project.yml`、`PROTOCOL.md`、`COMPATIBILITY.md`、iOS 與 Shared 的變更。逐檔合併後再更新 VERSION、授權聲明、設定頁版本及文件。

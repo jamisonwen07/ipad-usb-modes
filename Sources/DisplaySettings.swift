@@ -120,8 +120,8 @@ struct DisplaySettings: View {
                           sender.isStreaming ? "checkmark.circle.fill" : "info.circle")
                         .foregroundStyle(Color.accentColor).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(sender.phase == .idle ? sender.panelTitle : sender.statusTitle).font(.headline)
-                        Text(sender.phase == .idle || sender.isWaiting ? sender.panelDetail : sender.statusDetail)
+                        Text(sender.phase == .idle ? sender.panel.title : sender.statusTitle).font(.headline)
+                        Text(sender.phase == .idle || sender.isWaiting ? sender.panel.detail : sender.statusDetail)
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if sender.retryCount > 0 {
                             Text(L("retry.count", String(sender.retryCount))).font(.caption).foregroundStyle(.secondary)

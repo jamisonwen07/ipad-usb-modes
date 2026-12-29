@@ -21,7 +21,7 @@
 "automation.extend" = "切換至延伸螢幕";
 "automation.open" = "自動開啟 iPad 上的 OpenDisplay";
 "automation.remind" = "切換延伸螢幕時顯示提示";
-"automation.requirements" = "需要完整的 Xcode，以及已透過 USB 配對並啟用開發者模式的 iPad。";
+"automation.requirements" = "需連接已信任此 Mac 的 iPad，並解鎖及啟用開發者模式。";
 
 /* control */
 "control.check" = "請在 Mac 的「系統設定 → 顯示器 → 進階⋯」確認通用控制設定。";
@@ -34,13 +34,13 @@
 
 /* device */
 "device.hint" = "要登錄或更換裝置，請只接上一台已信任這部 Mac 的 iPad，並先解鎖。";
-"device.locked" = "USB 已連接 · 已鎖定";
+"device.locked" = "USB · 已鎖定";
 "device.missing" = "iPad 尚未接上 USB";
 "device.reading" = "正在讀取 USB 狀態";
 "device.registered" = "已登錄 iPad";
 "device.trusted" = "已信任的裝置";
 "device.unknown" = "已接 USB · 狀態暫時讀不到";
-"device.unlocked" = "USB 已連接 · 已解鎖";
+"device.unlocked" = "USB · 已解鎖";
 "device.unreadable" = "iPad 狀態無法讀取";
 "device.unregistered" = "尚未登錄 iPad";
 
@@ -101,7 +101,7 @@
 "page.about" = "關於";
 "page.automation" = "自動化";
 "page.details" = "連線資訊";
-"page.device" = "裝置與 USB";
+"page.device" = "裝置與連線";
 "page.display" = "顯示器";
 "page.general" = "一般";
 "page.permissions" = "系統權限";
@@ -112,7 +112,7 @@
 "panel.attention" = "%@，需要處理";
 "panel.checking" = "正在檢查 iPad";
 "panel.controlHint" = "用 Mac 的鍵盤與滑鼠操作 iPad";
-"panel.detailsHint" = "查看即時影格率、傳輸量和連線時間";
+"panel.detailsHint" = "查看鍵鼠、預覽或螢幕串流狀態";
 "panel.extendHint" = "透過 OpenDisplay 將 iPad 當成延伸螢幕";
 "panel.linkHint" = "開啟「系統設定 → 顯示器」，檢查鍵盤和滑鼠連結";
 "panel.mode" = "iPad 使用模式";
@@ -120,7 +120,8 @@
 "panel.quit" = "結束 iPad USB 模式切換";
 "panel.reading" = "正在讀取 iPad 狀態";
 "panel.settings" = "設定…";
-"panel.settingsHint" = "調整語言、顯示器、裝置與 USB、自動化、快捷鍵和權限";
+"panel.settingsHint" = "調整語言、顯示器、裝置與連線、自動化、快捷鍵和權限";
+"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "輔助使用";
@@ -150,20 +151,18 @@
 "quality.label" = "畫質";
 "quality.note" = "變更畫質會重新建立串流。實際解析度與編碼依裝置能力調整。";
 "quality.scale" = "擷取比例";
-"quality.stream" = "USB 串流";
+"quality.stream" = "串流";
 
 /* receiver */
-"receiver.check" = "請在 iPad 確認 OpenDisplay 已開啟，並保持 USB 線接著。";
+"receiver.check" = "請在 iPad 確認 OpenDisplay 已開啟，並保持連線。";
 "receiver.install" = "請確認 iPad 已安裝 OpenDisplay，或在 iPad 上手動開啟。";
-"receiver.launchFailed" = "Xcode 無法啟動 iPad 上的 App，請在 iPad 上手動開啟。";
 "receiver.launching" = "正在開啟 iPad 上的 OpenDisplay";
-"receiver.noXcode" = "找不到 Xcode。請先在 iPad 手動開啟 OpenDisplay。";
 "receiver.pair" = "請手動開啟 App，或確認 iPad 已解鎖、透過 USB 配對並開啟開發者模式。";
 "receiver.waiting" = "等待 iPad 回應";
 
 /* reminder */
 "reminder.done" = "知道了";
-"reminder.hint" = "解鎖 iPad 並保持 USB 連線。開啟 OpenDisplay 後，延伸桌面會自動連上。";
+"reminder.hint" = "解鎖 iPad 並保持連線。開啟 OpenDisplay 後，延伸桌面會自動連上。";
 "reminder.suppress" = "未來不再提示";
 
 /* retry */
@@ -211,17 +210,17 @@
 "status.failedHint" = "請確認螢幕錄製權限和 iPad 接收端後重試。";
 "status.idle" = "尚未連線";
 "status.idleHint" = "接上並解鎖已登錄的 iPad，選擇「延伸螢幕」。";
-"status.keepUnlocked" = "請保持 iPad 解鎖並接著 USB。";
+"status.keepUnlocked" = "請保持 iPad 解鎖與連線。";
 "status.manual" = "已設定為插入 USB 時不自動切換。";
 "status.mirror" = "正在鏡像輸出";
 "status.open" = "在 iPad 上開啟 OpenDisplay";
-"status.openHint" = "保持 USB 連線，並讓 iPad 上的 OpenDisplay 留在前景。";
+"status.openHint" = "保持連線，並讓 iPad 上的 OpenDisplay 留在前景。";
 "status.paused" = "已停止螢幕分享";
 "status.permission" = "需要螢幕錄製權限";
 "status.permissionHint" = "允許後才能傳送畫面到 iPad。";
 "status.preparing" = "正在建立延伸桌面";
 "status.preparingMirror" = "正在準備鏡像輸出";
-"status.reconnecting" = "USB 連線中斷，正在重連";
+"status.reconnecting" = "連線中斷，正在重連";
 "status.recovering" = "正在恢復螢幕擷取";
 "status.resume" = "需要繼續時，請按「重新連線」。";
 "status.retryHint" = "請確認 iPad 已開啟 OpenDisplay，或手動重新連線。";
@@ -234,6 +233,15 @@
 "status.unsupported" = "這個 macOS 版本暫時無法辨識 iPad 狀態。";
 
 /* stream */
+"stream.agent" = "Agent";
+"stream.agentOff" = "已關閉";
+"stream.controlNote" = "鍵鼠狀態由 macOS 回報。USB 或 Wi-Fi 僅表示 App 與 iPad 的連線方式。";
+"stream.device" = "App 與 iPad 的連線";
+"stream.keyboard" = "鍵盤與滑鼠";
+"stream.linked" = "已連線";
+"stream.preview" = "iPad 畫面預覽";
+"stream.unknown" = "尚未確認";
+"stream.unlinked" = "未連線";
 "stream.codec" = "影像編碼";
 "stream.copied" = "已複製";
 "stream.copy" = "複製診斷資訊";
@@ -281,13 +289,16 @@
 "wake.yes" = "有，啟用";
 
 /* xcode */
-"xcode.required" = "需要完整的 Xcode";
-"xcode.setup" = "安裝並開啟 Xcode，透過 USB 配對 iPad 並開啟 iPad 的開發者模式後，再啟用這項功能。";
 "control.linked" = "通用控制已連線";
 "control.unlinked" = "鍵鼠尚未連線";
 "control.verify" = "請將游標移到 iPad 確認連結。";
 "control.relink" = "重新連結⋯";
 "preview.title" = "iPad USB 預覽";
+"preview.usbMode" = "USB 預覽模式";
+"preview.compatibility" = "相容";
+"preview.smooth" = "流暢";
+"preview.usbNote" = "相容模式保留 iPad 聲音，更新較慢，需開發者模式。流暢模式更新較快，可能讓 iPad 喇叭暫時無聲。";
+"preview.compatibilityFailed" = "相容預覽無法啟動。請檢查開發者設定，或在「裝置與連線」改用流暢模式。";
 "preview.starting" = "正在準備預覽⋯";
 "preview.stopping" = "正在停止預覽⋯";
 "preview.failed" = "無法預覽，請只連接一台已解鎖的 iPad 再試。";
@@ -303,7 +314,7 @@
 "touch.rotation" = "請確認螢幕方向";
 "touch.orientationHint" = "請解除旋轉鎖定，待畫面轉正後再試。按此停用觸控。";
 "touch.failed" = "僅供預覽";
-"touch.requirements" = "觸控無法使用。請確認 Xcode 版本相容，且 iPad 已配對、解鎖並開啟開發者模式。按此重試。";
+"touch.requirements" = "觸控無法使用。請確認 USB 配對、解鎖及開發者模式。若需準備映像，請連上網路後按此重試。";
 
 "preview.agentFailed" = "無法開啟存取";
 "preview.stopAll" = "全部停止";
@@ -317,6 +328,25 @@
 "preview.closeSolo" = "關閉單獨預覽";
 "preview.switchSolo" = "停止 Agent，改為僅預覽";
 "preview.soloStatus" = "僅預覽 · Agent 已關閉";
+"preview.accessInfo" = "Agent 存取說明";
 "preview.agentHint" = "開啟後，同一 Mac 帳號的其他程式也能查看及操作 iPad。";
 "preview.hint" = "關閉預覽後，Agent 仍可操作 iPad。同一 Mac 帳號的其他程式也能存取。";
 "preview.backgroundHint" = "預覽已隱藏，同一 Mac 帳號的程式仍可查看及操作 iPad。";
+"input.prepare" = "要準備 iPad 開發者映像嗎？";
+"input.privacy" = "App 會視需要從 GitHub 的 doronz88/DeveloperDiskImage 下載並驗證映像，再掛載到這台 iPad。若沒有適用的簽發快取，會透過 HTTPS 將裝置晶片識別碼（ECID）、硬體資料、一次性驗證值和映像摘要送給 Apple 申請簽發。不會上傳螢幕畫面。";
+"input.proceed" = "準備映像";
+"input.developer" = "請先開啟 iPad 開發者模式";
+"input.developerHint" = "在 iPad 的「設定 → 隱私權與安全性」開啟開發者模式，依提示重新啟動並確認後再重試。若找不到開關，可請 iPad 顯示選項。App 不會代為啟用或重新啟動。";
+"input.reveal" = "顯示開關";
+"wifi.toggle" = "允許 Wi-Fi 自動連線";
+"wifi.note" = "優先使用 USB。拔線後透過 Wi-Fi 連回同一台 iPad，插回即切回 USB。僅限可信任的私人網路。";
+"wifi.saving" = "正在設定 Wi-Fi…";
+"wifi.confirm" = "允許這台 iPad 透過 Wi-Fi 連線？";
+"wifi.privacy" = "會開啟 Finder 的 Wi-Fi 顯示選項。日後關閉自動連線時，請另到 Finder 關閉該選項。OpenDisplay 的區網串流沒有加密或驗證，請只在可信任的私人網路使用。無線預覽需開發者模式，畫面更新較慢。";
+"wifi.allow" = "允許自動連線";
+"wifi.failed" = "無法啟用 Wi-Fi，請用 USB 連接已登錄的 iPad 並解鎖";
+"wifi.locked" = "Wi-Fi · 已鎖定";
+"wifi.unlocked" = "Wi-Fi · 已解鎖";
+"wifi.wait" = "請接上 USB 或讓兩台裝置連上同一個可信任的 Wi-Fi。";
+"wifi.switching" = "正在切換連線…";
+"wifi.preview" = "iPad Wi-Fi 預覽";

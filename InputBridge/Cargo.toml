@@ -1,0 +1,20 @@
+[package]
+name = "ipad-usb-input"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+idevice = { git = "https://github.com/jkcoxson/idevice.git", rev = "b907d7887b8c71290970c94972ece1dc1d1bbe6a", default-features = false, features = ["ring", "amfi", "usbmuxd", "display_stream", "core_device_proxy", "rsd", "springboardservices", "tunnel_tcp_stack", "mobile_image_mounter", "tss"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "macros"] }
+plist = "1.7"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+strip = "debuginfo"
+panic = "abort"

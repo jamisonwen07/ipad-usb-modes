@@ -14,3 +14,13 @@ GNU General Public License, version 3
 加入串流狀態回報、取消處理與繁體中文提示，移除 Android、跨 Mac 操作與測試畫面。
 其餘來源和建置說明見隨附原始碼的 README.md 和 Vendor/OpenDisplay。
 本專案獨立維護，未受 OpenDisplay 作者背書。
+
+USB input and receiver launch · idevice 0.1.69 (MIT)
+https://github.com/jkcoxson/idevice/tree/b907d7887b8c71290970c94972ece1dc1d1bbe6a
+Copyright 2026 Jackson Coxson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -27,7 +27,7 @@ struct PreviewAction {
     let events: [PreviewCommand]
 
     init?(_ args: [String], size: CGSize) {
-        guard args.count >= 3, size.width > 0, size.height > 0 else { return nil }
+        guard args.count >= 2, !args[1].isEmpty, size.width > 0, size.height > 0 else { return nil }
         ticket = args[1]
         func point(_ offset: Int) -> CGPoint? {
             guard let x = Double(args[offset]), let y = Double(args[offset + 1]),
@@ -35,6 +35,8 @@ struct PreviewAction {
             return CGPoint(x: x / size.width, y: y / size.height)
         }
         switch args[0] {
+        case "home" where args.count == 2:
+            events = [PreviewCommand(action: .home)]
         case "tap" where args.count == 4, "swipe" where args.count == 6:
             guard let start = point(2), let end = point(args.count - 2) else { return nil }
             let horizontal = size.width > size.height
@@ -230,8 +232,8 @@ final class PreviewAgentCLI: NSObject {
             FileHandle.standardError.write(Data((message + "\n").utf8))
             return 1
         }
-        guard let action = args.first, ["status", "ocr", "frame", "tap", "swipe", "text"].contains(action) else {
-            return fail("--agent status | ocr | frame | tap TICKET X Y | swipe TICKET X Y X2 Y2 | text TICKET < stdin")
+        guard let action = args.first, ["status", "ocr", "frame", "home", "tap", "swipe", "text"].contains(action) else {
+            return fail("--agent status | ocr | frame | home TICKET | tap TICKET X Y | swipe TICKET X Y X2 Y2 | text TICKET < stdin")
         }
         do {
             if action == "text" {
@@ -259,6 +261,6 @@ final class PreviewAgentCLI: NSObject {
                 try FileHandle.standardOutput.write(contentsOf: JSONSerialization.data(withJSONObject: fields) + [10])
             }
             return 0
-        } catch { return fail("Agent unavailable or busy. Check USB preview and Agent access.") }
+        } catch { return fail("Agent unavailable or busy. Check the iPad connection and Agent access.") }
     }
 }

@@ -3,6 +3,7 @@ import AVFoundation
 import CoreImage
 import CoreMediaIO
 import OSLog
+import Combine
 
 private let previewLog = Logger(subsystem: "io.github.jamisonwen07.ipad-usb-modes", category: "USBPreview")
 
@@ -78,9 +79,20 @@ private final class PreviewWindow: NSPanel {
     override func cancelOperation(_ sender: Any?) { performClose(sender) }
 }
 
+enum USBPreviewMode: String, CaseIterable {
+    case compatibility, smooth
+
+    @MainActor var title: String {
+        switch self {
+        case .compatibility: return L("preview.compatibility")
+        case .smooth: return L("preview.smooth")
+        }
+    }
+}
+
 @MainActor
 @objc(USBPreview)
-final class USBPreview: NSObject, NSWindowDelegate {
+final class USBPreview: NSObject, NSWindowDelegate, ObservableObject {
     @objc var verify: ((@escaping (String?) -> Void) -> Void)?
     @objc var resolveInput: ((@escaping (String?) -> Void) -> Void)?
     @objc var changed: (() -> Void)?
@@ -89,9 +101,12 @@ final class USBPreview: NSObject, NSWindowDelegate {
     @objc private(set) var failed = false
     @objc var showing: Bool { window?.isVisible == true }
     @objc var ready: Bool { active && latest != nil }
-    // Only the presentation choice persists. A new session never grants access.
+    // Preferences never grant access or start a new session.
     private let defaults: UserDefaults
     private static let backgroundKey = "AgentPreviewInBackground"
+    private static let modeKey = "USBPreviewMode"
+    @Published private(set) var usbMode: USBPreviewMode
+    @objc var usesDeviceFrames: Bool { wireless || usbMode == .compatibility }
     @objc private(set) var wantsWindow = false
     @objc private(set) var wantsAgent = false
     @objc var agentEnabled: Bool { agent != nil }
@@ -114,6 +129,13 @@ final class USBPreview: NSObject, NSWindowDelegate {
     private var dispatching = false
     private var generation = 0
     private var configured = false
+    @objc private(set) var wireless = false
+    @objc private(set) var transitioning = false
+    @objc var recheckTransport: (() -> Void)?
+    private let preparation = PreviewInputClient(.preparePreview)
+    private var frames: DeviceFrameStream?
+    private var draining = false
+    private var lastFrameFailure: TimeInterval?
     private var discovery: AVCaptureDevice.DiscoverySession?
     private var capture: PreviewCapture?
     private var source: PreviewSource?
@@ -137,12 +159,27 @@ final class USBPreview: NSObject, NSWindowDelegate {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        usbMode = USBPreviewMode(rawValue: defaults.string(forKey: Self.modeKey) ?? "") ?? .compatibility
         super.init()
         input.changed = { [weak self] in
             guard let self else { return }
             self.refreshLanguage()
-            if self.active { self.changed?() }
+            if self.active && !self.transitioning { self.changed?() }
         }
+    }
+
+    func selectUSBMode(_ mode: USBPreviewMode) {
+        guard usbMode != mode else { return }
+        usbMode = mode
+        defaults.set(mode.rawValue, forKey: Self.modeKey)
+        guard !wireless else { return }
+        lastFrameFailure = nil
+        guard active else {
+            if failed { failed = false; changed?() }
+            return
+        }
+        pauseForTransition()
+        resumeSourceIfNeeded()
     }
 
     private func displayWindow(_ value: Bool) {
@@ -189,7 +226,7 @@ final class USBPreview: NSObject, NSWindowDelegate {
         reconcile()
     }
 
-    /// Standalone and Agent sessions can share a pending or live USB capture.
+    /// Standalone and Agent sessions can share a pending or live capture.
     private func reconcile() {
         if !active {
             start()
@@ -201,9 +238,16 @@ final class USBPreview: NSObject, NSWindowDelegate {
 
     @objc var label: String {
         if stopping { return L("preview.stopping") }
-        if failed { return timedOut ? L("preview.timeout") : L("preview.failed") }
+        if failed {
+            if !wireless && usbMode == .compatibility { return L("preview.compatibilityFailed") }
+            return timedOut ? L("preview.timeout") : L("preview.failed")
+        }
+        if transitioning { return L("wifi.switching") }
         if active && dimensions == .zero { return startup.retried ? L("preview.retrying") : L("preview.starting") }
-        if active { return "USB · \(Int(dimensions.width)) × \(Int(dimensions.height))" }
+        if active {
+            let route = wireless ? "Wi-Fi" : "USB · " + usbMode.title
+            return "\(route) · \(Int(dimensions.width)) × \(Int(dimensions.height))"
+        }
         return L("preview.off")
     }
 
@@ -234,15 +278,73 @@ final class USBPreview: NSObject, NSWindowDelegate {
             return
         }
         agentFailed = false
-        generation += 1
-        let token = generation
         active = true
         failed = false
         timedOut = false
-        startup = PreviewStartup()
         changed?()
+        beginSource(verify)
+    }
+
+    // Pause the live session without carrying an input connection or a
+    // ticket across a route change. Keep the window, pin and presentation.
+    @objc func pauseForTransition() {
+        guard active, !transitioning else { return }
+        transitioning = true
+        generation += 1
+        latest = nil
+        lastFrame = 0
+        dimensions = .zero
+        source = nil
+        surface?.layer?.contents = nil
+        disableAgent()
+        cancelInput()
+        input.stop()
+        stopDeviceFrames()
+        discovery = nil
+        if let worker = capture {
+            capture = nil
+            draining = true
+            worker.stop { [weak self] in
+                guard let self else { return }
+                self.draining = false
+                self.resumeSourceIfNeeded()
+            }
+        }
+        changed?()
+    }
+
+    private var routeReady = true
+
+    @objc func useWireless(_ enabled: Bool, ready: Bool) {
+        let switching = enabled != wireless
+        routeReady = ready
+        if switching || !ready { pauseForTransition() }
+        wireless = enabled
+        input.wireless = enabled
+        if switching { refreshLanguage() }
+        if switching { lastFrameFailure = nil }
+        resumeSourceIfNeeded()
+    }
+
+    private func resumeSourceIfNeeded() {
+        guard active, transitioning, routeReady, !draining, let verify else { return }
+        transitioning = false
+        beginSource(verify)
+    }
+
+    private func beginSource(_ verify: (@escaping (String?) -> Void) -> Void) {
+        generation += 1
+        let token = generation
+        startup = PreviewStartup()
+        startedAt = now
         verify { [weak self] name in
             guard let self, self.generation == token else { return }
+            if self.usesDeviceFrames {
+                guard let name, !name.isEmpty else { self.end(error: true); return }
+                if self.wireless { self.beginDeviceFrames(name, token: token) }
+                else { self.prepareUSBFrames(name, token: token) }
+                return
+            }
             guard let name, !name.isEmpty, self.configureSources()
             else { self.end(error: true); return }
             self.discovery = AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: nil, position: .unspecified)
@@ -305,17 +407,7 @@ final class USBPreview: NSObject, NSWindowDelegate {
                 }
                 return
             }
-            self.latest = image
-            self.sequence += 1
-            self.lastFrame = self.now
-            if self.dimensions != size {
-                self.cancelInput()
-                self.dimensions = size
-                if self.wantsWindow { self.showWindow(size: size) }
-                self.reconcile()
-                previewLog.notice("preview video=\(Int(size.width), privacy: .public)x\(Int(size.height), privacy: .public) audio=off")
-            }
-            if self.wantsWindow { self.draw(image) }
+            self.accept(image, size: size)
         }
         worker.failed = { [weak self] in
             DispatchQueue.main.async {
@@ -327,6 +419,75 @@ final class USBPreview: NSObject, NSWindowDelegate {
         worker.start(device)
     }
 
+    // An image may need to be mounted before the first frame is available.
+    // Reuse the existing consent flow without enabling touch or falling back to system capture.
+    private func prepareUSBFrames(_ id: String, token: Int) {
+        preparation.changed = { [weak self] in
+            guard let self, self.generation == token else { return }
+            let state = self.preparation.state
+            guard state == .ready || state == .unavailable else { return }
+            self.preparation.changed = nil
+            self.preparation.stop()
+            guard state == .ready, let verify = self.verify else { self.end(error: true); return }
+            verify { [weak self] current in
+                guard let self, self.generation == token else { return }
+                guard current == id else { self.end(error: true); return }
+                self.beginDeviceFrames(id, token: token)
+            }
+        }
+        preparation.connect { $0(id) }
+    }
+
+    private func stopDeviceFrames() {
+        preparation.changed = nil
+        preparation.stop()
+        frames?.stop()
+        frames = nil
+    }
+
+    private func beginDeviceFrames(_ id: String, token: Int) {
+        let worker = DeviceFrameStream()
+        frames = worker
+        startedAt = now
+        source = PreviewSource(id: id, name: id)
+        worker.receive = { [weak self] image in
+            guard let self, self.generation == token else { return }
+            self.accept(image, size: CGSize(width: image.width, height: image.height))
+        }
+        worker.disconnected = { [weak self] in
+            guard let self, self.generation == token else { return }
+            if self.lastFrameFailure.map({ self.now - $0 < 12 }) == true {
+                self.end(error: true)
+                return
+            }
+            self.lastFrameFailure = self.now
+            self.routeReady = false
+            self.pauseForTransition()
+            self.recheckTransport?()
+        }
+        do { try worker.start(id, wireless: wireless) } catch { end(error: true) }
+    }
+
+    private func accept(_ image: CGImage, size: CGSize) {
+        latest = image
+        sequence += 1
+        lastFrame = now
+        if dimensions != size {
+            cancelInput()
+            dimensions = size
+            if wantsWindow { showWindow(size: size) }
+            reconcile()
+            if manualTouch, !wantsAgent, let resolveInput { input.connect(resolveInput) }
+            previewLog.notice("preview video=\(Int(size.width), privacy: .public)x\(Int(size.height), privacy: .public) wireless=\(self.wireless, privacy: .public) audio=off")
+        }
+        if wantsWindow { draw(image) }
+    }
+
+    private func matchesCurrentSource(_ expected: PreviewSource) -> Bool {
+        guard !transitioning, source == expected else { return false }
+        return usesDeviceFrames ? frames != nil : device(named: expected.name)?.uniqueID == expected.id
+    }
+
     private func draw(_ image: CGImage) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -334,10 +495,14 @@ final class USBPreview: NSObject, NSWindowDelegate {
         CATransaction.commit()
     }
 
-    /// Called from the existing two-second USB probe. Fail closed if the source changes.
+    /// Called from the existing two-second device probe. Fail closed if the source changes.
     @objc func validate(_ name: String?) {
         guard active, let source else { return }
-        let matches = name == source.name && device(named: source.name)?.uniqueID == source.id
+        if usesDeviceFrames {
+            if name != source.name || now - (lastFrame == 0 ? startedAt : lastFrame) > 15 { end(error: true) }
+            return
+        }
+        let matches = name == source.name && matchesCurrentSource(source)
         let elapsed = now - (lastFrame == 0 ? startedAt : lastFrame)
         switch startup.evaluate(elapsed: elapsed, receivedFrame: lastFrame != 0, matches: matches) {
         case .wait: return
@@ -374,6 +539,10 @@ final class USBPreview: NSObject, NSWindowDelegate {
         guard active else { return }
         generation += 1
         active = false
+        transitioning = false
+        routeReady = true
+        lastFrameFailure = nil
+        stopDeviceFrames()
         wantsAgent = false
         wantsWindow = false
         manualTouch = false
@@ -442,8 +611,8 @@ final class USBPreview: NSObject, NSWindowDelegate {
         input.send(PreviewCommand(action: .cancel))
     }
 
-    // Validate the same registered, unlocked wired device before the first
-    // contact. Preserve a quick mouse-up that arrives during the USB check.
+    // Validate the same registered, unlocked device before the first
+    // contact. Preserve a quick mouse-up that arrives during the device check.
     private func deliver(_ event: PreviewCommand) {
         ticket.invalidate()
         if dispatching { cancelInput() }
@@ -465,7 +634,7 @@ final class USBPreview: NSObject, NSWindowDelegate {
         let token = inputToken
         verify { [weak self] name in
             guard let self, self.inputToken == token else { return }
-            guard self.canInput, name == source.name, self.device(named: source.name)?.uniqueID == source.id,
+            guard self.canInput, name == source.name, self.matchesCurrentSource(source),
                   self.now - event.time < 0.6 else {
                 self.cancelInput()
                 self.input.stop(.unavailable)
@@ -577,11 +746,12 @@ final class USBPreview: NSObject, NSWindowDelegate {
         let name = await withCheckedContinuation { continuation in verify { continuation.resume(returning: $0) } }
         func valid() -> Bool {
             agent === service && token == inputToken && ready && now - lastFrame < 2 &&
-            source.name == name && device(named: source.name)?.uniqueID == source.id
+            source.name == name && matchesCurrentSource(source)
         }
         guard valid(), let image = latest else { return .error("stale") }
         var fields: [String: Any] = [
-            "mode": showing ? "foreground" : "background", "visible": showing, "frame": sequence,
+            "transport": wireless ? "wifi" : "usb", "mode": showing ? "foreground" : "background", "visible": showing, "frame": sequence,
+            "capture": usesDeviceFrames ? "idevice" : "system",
             "width": image.width, "height": image.height, "input": input.enabled
         ]
         if args == ["status"] { return AgentReply(fields) }
@@ -627,7 +797,8 @@ final class USBPreview: NSObject, NSWindowDelegate {
         case .rotation: title = L("touch.rotation"); hintText = L("touch.orientationHint"); symbol = "rotate.right"
         case .unavailable: title = L("touch.failed"); hintText = L("touch.requirements"); symbol = "exclamationmark.triangle"
         }
-        window?.title = agentEnabled ? "\(title) · Agent" : title
+        let caption = wireless ? (manualTouch ? "Wi-Fi · " + title : L("wifi.preview")) : title
+        window?.title = agentEnabled ? "\(caption) · Agent" : caption
         window?.standardWindowButton(.closeButton)?.toolTip = agentEnabled ? L("preview.hint") : L("preview.closeSolo")
         touch.image = NSImage(systemSymbolName: symbol, accessibilityDescription: hintText)
         touch.contentTintColor = manualTouch && input.enabled ? .controlAccentColor : .secondaryLabelColor

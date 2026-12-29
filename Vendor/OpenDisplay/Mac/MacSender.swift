@@ -1,4 +1,4 @@
-// Modified 2026-12-26 for iPad USB Modes: wired iPad sessions, lifecycle and capture events.
+// Modified 2026-12-26 for iPad USB Modes: paired iPad sessions, lifecycle and capture events.
 // MacSender — captures a display, H.264-encodes it, streams it to the phone.
 //
 // Milestone 1 (mirror):  capture the main display.
@@ -30,6 +30,7 @@ enum CaptureMode: String {
 enum SenderTransport {
     case tcp(NWEndpoint)                   // WiFi (Bonjour) or -host/-port override
     case usb(udid: String, port: UInt16)
+    case pairedWiFi(udid: String, port: UInt16)
 }
 
 @available(macOS 14.0, *)
@@ -90,6 +91,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     // The dial target. Written on `queue` only (after init): the controller
     // can migrate a live session between transports via switchTransport.
+    private var transportSuspended = false
     private var transport: SenderTransport
     private let endpointName: String
     @MainActor var extendedDisplay: VirtualDisplay? { stopped ? nil : virtualDisplay }
@@ -1469,12 +1471,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// treats it like any reconnect: the fresh connection replaces the old
     /// one and the video resyncs with a keyframe. Which transport to be on
     /// is the controller's call (cable-in upgrade, unplug failover).
-    func switchTransport(to newTransport: SenderTransport) {
+    // A nil destination suspends dialing until the controller approves a route.
+    func switchTransport(to newTransport: SenderTransport?) {
         queue.async { [weak self] in
             guard let self, !self.stopped else { return }
-            let label = if case .tcp = newTransport { "WiFi" } else { "USB" }
-            Log.info("switching \(self.endpointName) to \(label)")
-            self.transport = newTransport
+            self.reportedGeneration = nil
+            self.transportSuspended = newTransport == nil
+            if let newTransport { self.transport = newTransport }
             // Fresh grace window: if the new link can't come up either, the
             // session ends like any other disconnect instead of dialing
             // a dead transport forever.
@@ -1716,9 +1719,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private var connectionGeneration: UInt64 = 0
 
     private func connect() {
-        guard !stopped else { return }
+        guard !stopped, !transportSuspended else { return }
         switch transport {
         case .tcp(let endpoint): connectTCP(endpoint)
+        case .pairedWiFi(let udid, let port):
+            connectWired { (try await Usbmux.dial(udid: udid, port: port, queue: self.queue, wireless: true), nil) }
         case .usb(let udid, let port):
             connectWired { (try await Usbmux.dial(udid: udid, port: port, queue: self.queue), nil) }
         }
@@ -2152,7 +2157,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func scheduleReconnect() {
-        guard !stopped else { return }
+        guard !stopped, !transportSuspended else { return }
         reportedGeneration = nil
         if everConnected {
             if let since = disconnectedSince {

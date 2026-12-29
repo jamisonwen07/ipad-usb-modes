@@ -1,64 +1,9 @@
 import Foundation
-import CoreDevice
-import UniversalHID
-
-private extension HIDServiceID {
-    @_silgen_name("$s10CoreDevice12HIDServiceIDV0aB9UtilitiesE13isTouchscreenSbvg")
-    func isTouchscreen() -> Bool
-}
-
-private extension OrientationInfo {
-    var imageOrientation: PreviewOrientation? {
-        guard !currentDeviceOrientationLocked else { return nil }
-        func direction(_ value: DeviceOrientation) -> PreviewOrientation? {
-            switch value {
-            case .portrait: return .portrait
-            case .portraitUpsideDown: return .portraitUpsideDown
-            case .landscapeLeft: return .landscapeLeft
-            case .landscapeRight: return .landscapeRight
-            default: return nil
-            }
-        }
-        let last = direction(currentDeviceNonFlatOrientation)
-        switch currentDeviceOrientation {
-        case .faceUp, .faceDown: return last
-        default:
-            let current = direction(currentDeviceOrientation)
-            return current == last ? current : nil
-        }
-    }
-}
 
 private enum InputFailure: Error { case unavailable, stale, malformed }
 
-/// Xcode 27 single-finger digitizer. The lift preserves the same contact ID
-/// and coordinates, clearing both touch and in-range.
-private func report(_ point: CGPoint, pressed: Bool) throws -> HIDReport {
-    var bytes = Data(repeating: 0, count: 58)
-    bytes[0] = 9
-    bytes[1] = 1
-    bytes[2] = 1
-    bytes[3] = pressed ? 0xc0 : 0
-    func put(_ value: CGFloat, at offset: Int) {
-        let word = UInt16((value * 65535).rounded())
-        bytes[offset] = UInt8(truncatingIfNeeded: word)
-        bytes[offset + 1] = UInt8(word >> 8)
-    }
-    put(point.x, at: 4)
-    put(point.y, at: 6)
-    let result = HIDReport(data: bytes)
-    guard result.data == bytes else { throw InputFailure.unavailable }
-    return result
-}
-
 @MainActor
 private final class TouchSession {
-    let device: RemoteDevice
-    let service: any UniversalHIDService
-    let screen: HIDServiceID
-    let sensor: any OrientationControl
-    private let usage: DeviceUsageAssertion
-    private var keyboard: (any HIDKeyboard)?
     private var contact: (point: CGPoint, direction: PreviewOrientation)?
     private var timeout: Task<Void, Never>?
     private var lastCheck: TimeInterval = 0
@@ -66,74 +11,44 @@ private final class TouchSession {
     private var lastReport: TimeInterval = 0
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    init(_ id: UUID) async throws {
-        let manager = DeviceManager.shared
-        for _ in 0..<50 {
-            if manager.fullyInitialized && manager.devices[id] != nil { break }
-            try await Task.sleep(nanoseconds: 100_000_000)
-        }
-        guard let match = manager.devices[id], match.deviceIdentifier == id else { throw InputFailure.unavailable }
-        device = match
-        // devicectl releases its own usage assertion when it exits. Keep only
-        // the already available developer services alive for this input session.
-        guard match.supports(CapabilityStaticMember<UniversalHIDServiceCapability>.universalHidService) else {
-            throw InputFailure.unavailable
-        }
-        usage = try await match.acquireDeviceUsageAssertion(
-            withReason: "USB Preview", options: UsageAssertionOptions(requiredPreparedness: .developerDiskImageServicesEnabled))
-        sensor = try await match.getImplementation(for: CapabilityStaticMember<OrientationControlCapability>.orientationControl)
-        service = try await match.getImplementation(for: CapabilityStaticMember<UniversalHIDServiceCapability>.universalHidService)
-        let touchscreens = try await service.fetchConnectedServiceDescriptors().map(\.serviceID).filter { $0.isTouchscreen() }
-        guard touchscreens.count == 1 else { throw InputFailure.unavailable }
-        screen = touchscreens[0]
-        try await checkLock()
+    private func checkLock() throws {
+        guard usb_lock() == 0 else { throw InputFailure.unavailable }
     }
 
-    private func checkLock() async throws {
-        let lock = try await device.currentLockState
-        guard lock.hasBeenUnlockedSinceBoot, !lock.isPasscodeRequired else { throw InputFailure.unavailable }
+    private func send(_ point: CGPoint, pressed: Bool) throws {
+        let x = UInt16((point.x * 65535).rounded())
+        let y = UInt16((point.y * 65535).rounded())
+        guard usb_touch(x, y, pressed ? 1 : 0) == 1 else { throw InputFailure.unavailable }
     }
 
     func release() throws {
         timeout?.cancel()
         timeout = nil
         if let previous = contact {
-            try service.sendReport(report(previous.point, pressed: false), to: screen)
-            service.sendBarrier()
             contact = nil
+            try send(previous.point, pressed: false)
         }
-    }
-
-    private func key(_ usage: UInt16) async throws {
-        guard contact == nil, (4...39).contains(usage) || usage == 44 else { return }
-        if keyboard == nil {
-            let cap = CapabilityStaticMember<HIDDeviceCapability>.keyboard
-            guard device.supports(cap) else { throw InputFailure.unavailable }
-            keyboard = try await device.getImplementation(for: cap)
-        }
-        guard let keyboard else { return }
-        let code = HIDKeyboardUsageCode(rawValue: usage)
-        try keyboard.send(key: code, state: .down)
-        do { try keyboard.send(key: code, state: .up) }
-        catch { try? keyboard.send(key: code, state: .up); throw error }
-        keyboard.sendBarrier()
     }
 
     func apply(_ event: PreviewCommand) async throws {
         if event.action == .cancel { try release(); return }
-        if event.action == .down || event.action == .key {
+        if event.action == .down || event.action == .key || event.action == .home {
             try release()
-            try await checkLock()
+            try checkLock()
         } else if contact == nil { return }
 
+        if event.action == .home {
+            guard now - event.time < 0.65, usb_home() == 1 else { throw InputFailure.unavailable }
+            return
+        }
         if event.action == .key {
             guard let usage = event.key, now - event.time < 0.65 else { throw InputFailure.stale }
-            try await key(usage)
+            guard usb_key(usage) == 1 else { throw InputFailure.unavailable }
             return
         }
         var direction = contact?.direction
         if event.action != .move || now - lastCheck > 0.12 {
-            direction = try await sensor.currentDeviceOrientation().imageOrientation
+            direction = PreviewOrientation(interfaceValue: usb_orientation())
             lastCheck = now
         }
         guard let direction, let point = event.point,
@@ -152,7 +67,7 @@ private final class TouchSession {
                 try await waitUntil(lastReport + 0.008)
                 guard contact != nil else { return }
                 contact = (position, direction)
-                try service.sendReport(report(position, pressed: true), to: screen)
+                try send(position, pressed: true)
                 lastReport = now
             }
             if event.action == .up {
@@ -162,7 +77,7 @@ private final class TouchSession {
             return
         }
         contact = (native, direction)
-        try service.sendReport(report(native, pressed: true), to: screen)
+        try send(native, pressed: true)
         downAt = now
         lastReport = downAt
         print("active")
@@ -185,8 +100,61 @@ private enum PreviewInput {
         setbuf(stdout, nil)
         do {
             var lines = FileHandle.standardInput.bytes.lines.makeAsyncIterator()
-            guard let first = try await lines.next(), let id = UUID(uuidString: first) else { return }
-            let session = try await TouchSession(id)
+            let arguments = CommandLine.arguments.dropFirst()
+            let wireless = arguments.contains("--wifi")
+            let mode = arguments.first { $0 != "--wifi" }
+            guard let first = try await lines.next(), first.utf8.count <= 42,
+                  first.withCString({ usb_bind($0, wireless ? 1 : 0) }) == 1 else { throw InputFailure.unavailable }
+            if mode == "--enable-wifi" {
+                print(!wireless && usb_enable_wifi() == 1 ? "enabled" : "failed")
+                return
+            }
+            if mode == "--frames" {
+                // Keep the authenticated service open, but only fetch when the consumer is ready.
+                var bytes = [UInt8](repeating: 0, count: 24 * 1024 * 1024)
+                while try await lines.next() == "next" {
+                    let count = bytes.withUnsafeMutableBufferPointer { usb_next_frame($0.baseAddress, $0.count) }
+                    guard count > 0 else { return }
+                    var size = UInt32(count).bigEndian
+                    try withUnsafeBytes(of: &size) { try FileHandle.standardOutput.write(contentsOf: Data($0)) }
+                    try FileHandle.standardOutput.write(contentsOf: Data(bytes.prefix(Int(count))))
+                }
+                return
+            }
+            if mode == "--lock" {
+                switch usb_lock() {
+                case 0: print("unlocked")
+                case 1: print("locked")
+                default: print("unknown")
+                }
+                return
+            }
+            switch usb_check_image() {
+            case 1: break
+            case 2:
+                print("prepare")
+                guard try await lines.next() == "approve", usb_lock() == 0,
+                      DeveloperImage.mount() else { throw InputFailure.unavailable }
+            case 3:
+                print("developer")
+                if try await lines.next() == "reveal" { _ = usb_reveal_developer_setting() }
+                return
+            default: throw InputFailure.unavailable
+            }
+            if mode == "--prepare-preview" {
+                // No HID input and no Agent access for a standalone preview.
+                print("ready")
+                _ = try await lines.next()
+                return
+            }
+            if mode == "--receiver" {
+                guard usb_open_receiver() == 1 else { throw InputFailure.unavailable }
+                print("ready")
+                _ = try await lines.next()
+                return
+            }
+            guard mode == nil, usb_input() == 1 else { throw InputFailure.unavailable }
+            let session = TouchSession()
             defer { try? session.release() }
             print("ready")
             while let line = try await lines.next() {

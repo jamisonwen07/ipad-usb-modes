@@ -92,21 +92,18 @@ test-resources: check-localizations
 package: check-localizations
 test test-video test-ui: test-resources
 
-# The optional arm64 helper is isolated from the Universal app. Older Xcode
-# installations still build and run the view-only preview.
-DEV_FRAMEWORKS := /Library/Developer/PrivateFrameworks
-INPUT := build/preview-input
-INPUT_FLAGS := -target arm64-apple-macosx14.0 -module-cache-path build/ModuleCache
-ifneq ($(wildcard $(DEV_FRAMEWORKS)/CoreDevice.framework/Frameworks/UniversalHID.framework/UniversalHID),)
-preview-input: $(INPUT)/PreviewInput
+# Only builders need Rust. The resulting Universal helper has no Xcode runtime dependencies.
+.PHONY: test-input
+preview-input: build/preview-input/PreviewInput
 
-$(INPUT)/PreviewInput: $(wildcard InputBridge/*.swift) Sources/PreviewGeometry.swift Makefile
-	mkdir -p $(INPUT)
-	xcrun swiftc $(INPUT_FLAGS) -enable-library-evolution -emit-module -module-name UniversalHID InputBridge/UniversalHID.swift -o $(INPUT)/UniversalHID.swiftmodule
-	xcrun swiftc $(INPUT_FLAGS) -I $(INPUT) -enable-library-evolution -emit-module -module-name CoreDevice InputBridge/CoreDevice.swift -o $(INPUT)/CoreDevice.swiftmodule
-	xcrun swiftc $(INPUT_FLAGS) -parse-as-library -I $(INPUT) -F$(DEV_FRAMEWORKS) -F$(DEV_FRAMEWORKS)/CoreDevice.framework/Frameworks \
-		-framework CoreDevice -framework CoreDeviceUtilities -framework UniversalHID InputBridge/PreviewInput.swift Sources/PreviewGeometry.swift -o $@
-else
-preview-input:
-	@echo 'Compatible CoreDevice not found. Building with view-only preview.'
-endif
+build/preview-input/PreviewInput: $(wildcard InputBridge/*.swift InputBridge/src/*.rs) InputBridge/Device.h InputBridge/Cargo.toml InputBridge/Cargo.lock Sources/PreviewGeometry.swift Scripts/build-input.sh Makefile
+	./Scripts/build-input.sh
+
+test-input:
+	./Scripts/build-input.sh test
+
+.PHONY: check-image-source
+check-image-source: preview-input
+	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -O -parse-as-library -D IMAGE_CHECK -import-objc-header InputBridge/Device.h \
+		InputBridge/DeveloperImage.swift Tests/DeveloperImageTests.swift build/usb-cargo/$(subst arm64,aarch64,$(ARCH))-apple-darwin/release/libipad_usb_input.a -framework IOKit -o build/preview-input/check-source
+	build/preview-input/check-source

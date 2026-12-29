@@ -1,4 +1,4 @@
-// Modified 2026-12-26 for iPad USB Modes: require the enrolled wired device on every dial.
+// Modified 2026-12-26 for iPad USB Modes: match the enrolled device and selected transport on every dial.
 // Usbmux — native client for the usbmuxd daemon that ships on every macOS
 // install (Finder sync, Xcode, and Sidecar all ride on it). It multiplexes
 // TCP connections over the USB cable to iOS devices and speaks a plist
@@ -49,15 +49,23 @@ enum Usbmux {
 
     // MARK: - Requests
 
-    static func listDevices(queue: DispatchQueue) async throws -> [UsbmuxDevice] {
+    static func listDevices(queue: DispatchQueue, wireless: Bool = false) async throws -> [UsbmuxDevice] {
         let conn = try await open(queue: queue)
         defer { conn.cancel() }
         try await send(["MessageType": "ListDevices"], on: conn)
         let reply = try await readMessage(on: conn)
         let entries = reply["DeviceList"] as? [[String: Any]] ?? []
-        return entries.compactMap {
-            device(fromProperties: $0["Properties"] as? [String: Any] ?? [:])
-        }
+        return candidates(entries.compactMap { $0["Properties"] as? [String: Any] }, wireless: wireless)
+    }
+
+    // USB may have appeared since the controller authorized a network dial.
+    // Never let a retry choose the network record of a now-wired iPad.
+    static func candidates(_ properties: [[String: Any]], wireless: Bool) -> [UsbmuxDevice] {
+        let wired = properties.compactMap(device(fromProperties:))
+        guard wireless else { return wired }
+        let attached = Set(wired.map { normalized($0.udid) })
+        return properties.compactMap { device($0, wireless: true) }
+            .filter { !attached.contains(normalized($0.udid)) }
     }
 
     /// Open a TCP connection to `port` on the device. On success the returned
@@ -91,10 +99,11 @@ enum Usbmux {
     }
 
     // MobileDevice removes hyphens and folds case when registering the iPad.
+    private static func normalized(_ value: String) -> String {
+        value.replacingOccurrences(of: "-", with: "").lowercased()
+    }
+
     static func enrolledDevice(_ udid: String, in devices: [UsbmuxDevice]) -> UsbmuxDevice? {
-        func normalized(_ value: String) -> String {
-            value.replacingOccurrences(of: "-", with: "").lowercased()
-        }
         let key = normalized(udid)
         guard !key.isEmpty else { return nil }
         let matches = devices.filter { normalized($0.udid) == key }
@@ -102,8 +111,8 @@ enum Usbmux {
     }
 
     static func dial(udid: String, port: UInt16,
-                     queue: DispatchQueue) async throws -> NWConnection {
-        let devices = try await listDevices(queue: queue)
+                     queue: DispatchQueue, wireless: Bool = false) async throws -> NWConnection {
+        let devices = try await listDevices(queue: queue, wireless: wireless)
         guard let device = enrolledDevice(udid, in: devices) else { throw Failure.noDevice }
         try Task.checkCancellation()
         return try await connect(deviceID: device.deviceID, port: port, queue: queue)
@@ -136,9 +145,13 @@ enum Usbmux {
     }
 
     static func device(fromProperties props: [String: Any]) -> UsbmuxDevice? {
-        // usbmuxd also lists WiFi-paired devices (ConnectionType "Network");
-        // those are served by the app's Bonjour path — wired only here.
-        guard props["ConnectionType"] as? String == "USB",
+        device(props, wireless: false)
+    }
+
+    // A paired Network record goes through the system mux just like USB.
+    // Never resolve by the Bonjour display name or by an arbitrary host.
+    static func device(_ props: [String: Any], wireless: Bool) -> UsbmuxDevice? {
+        guard props["ConnectionType"] as? String == (wireless ? "Network" : "USB"),
               let deviceID = props["DeviceID"] as? Int,
               let udid = props["SerialNumber"] as? String else { return nil }
         return UsbmuxDevice(deviceID: deviceID, udid: udid, name: nil)

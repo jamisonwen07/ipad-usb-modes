@@ -12,8 +12,8 @@ enum PlugAction: String, CaseIterable {
     }
 }
 
-/// The routine two-second USB probe is also run for lock changes and UI updates.
-/// Only a physical attach consumes the preference. Never power-cycle a port here.
+/// The routine two-second device probe is also run for lock changes and UI updates.
+/// A handoff keeps the same attachment and manual mode. Never power-cycle a port here.
 struct Attachment {
     private var present = false
     private(set) var deferred = false

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The controller owns the verified USB target and Xcode checks. Publish its
+/// The controller owns the verified USB target and USB checks. Publish its
 /// accepted values only, so cancelling a test never flips an option in the UI.
 @MainActor
 @objc(USBDeviceOptions)
 final class DeviceOptions: NSObject, ObservableObject {
+    @objc weak var preview: USBPreview?
     @Published var page = SettingsPage.display
     @objc func showGeneral() { page = .general }
     @objc func showDisplays() { page = .display }
@@ -18,6 +19,14 @@ final class DeviceOptions: NSObject, ObservableObject {
     @Published private(set) var wakeStatus = L("wake.off")
     @Published private(set) var autoOpen = false
     @Published private(set) var reminders = true
+    @Published private(set) var wirelessAllowed = false
+    @Published private(set) var savingWireless = false
+    @objc var changeWireless: ((Bool) -> Void)?
+    @objc func updateWireless(_ allowed: Bool, saving: Bool) {
+        if wirelessAllowed != allowed { wirelessAllowed = allowed }
+        if savingWireless != saving { savingWireless = saving }
+    }
+
     @objc var enroll: (() -> Void)?
     @objc var configureWake: (() -> Void)?
     @objc var changeAutoOpen: ((Bool) -> Void)?
@@ -36,6 +45,29 @@ final class DeviceOptions: NSObject, ObservableObject {
     }
 }
 
+private struct USBPreviewPicker: View {
+    @ObservedObject var preview: USBPreview
+
+    var body: some View {
+        Section {
+            LabeledContent(L("preview.usbMode")) {
+                Picker(L("preview.usbMode"), selection: Binding(
+                    get: { preview.usbMode }, set: { preview.selectUSBMode($0) })) {
+                    ForEach(USBPreviewMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityLabel(L("preview.usbMode"))
+                .accessibilityHint(L("preview.usbNote"))
+            }
+            Text(L("preview.usbNote"))
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct DeviceSettings: View {
     @ObservedObject var options: DeviceOptions
 
@@ -47,6 +79,14 @@ struct DeviceSettings: View {
                 }
                 Text(L("device.hint"))
                     .font(.callout).foregroundStyle(.secondary)
+            }
+            if let preview = options.preview { USBPreviewPicker(preview: preview) }
+            Section {
+                Toggle(L("wifi.toggle"), isOn: Binding(
+                    get: { options.wirelessAllowed }, set: { options.changeWireless?($0) }))
+                    .disabled(!options.canConfigure || options.savingWireless)
+                Text(options.savingWireless ? L("wifi.saving") : L("wifi.note"))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section(L("wake.title")) {
                 LabeledContent(options.wakeStatus) {

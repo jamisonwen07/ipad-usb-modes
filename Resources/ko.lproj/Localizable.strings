@@ -21,7 +21,7 @@
 "automation.extend" = "화면 확장으로 전환할 때";
 "automation.open" = "iPad에서 자동으로 OpenDisplay 열기";
 "automation.remind" = "화면 확장 시 안내 표시";
-"automation.requirements" = "전체 Xcode 앱과 USB로 페어링되고 개발자 모드가 켜진 iPad가 필요합니다.";
+"automation.requirements" = "이 Mac을 신뢰하는 iPad를 연결하고 잠금을 해제한 후 개발자 모드를 켜세요.";
 
 /* control */
 "control.check" = "시스템 설정 → 디스플레이 → 고급에서 유니버설 컨트롤을 확인하세요.";
@@ -34,13 +34,13 @@
 
 /* device */
 "device.hint" = "기기를 등록하거나 변경하려면 이 Mac을 신뢰하는 iPad 한 대만 연결하고 잠금을 해제하세요.";
-"device.locked" = "USB 연결됨 · 잠김";
+"device.locked" = "USB · 잠김";
 "device.missing" = "iPad USB 연결 안 됨";
 "device.reading" = "USB 확인 중";
 "device.registered" = "iPad 등록됨";
 "device.trusted" = "신뢰하는 기기";
 "device.unknown" = "USB 연결됨 · 상태 알 수 없음";
-"device.unlocked" = "USB 연결됨 · 잠금 해제됨";
+"device.unlocked" = "USB · 잠금 해제됨";
 "device.unreadable" = "iPad 상태 확인 불가";
 "device.unregistered" = "등록된 iPad 없음";
 
@@ -101,7 +101,7 @@
 "page.about" = "앱 정보";
 "page.automation" = "자동화";
 "page.details" = "연결 정보";
-"page.device" = "기기 및 USB";
+"page.device" = "기기 및 연결";
 "page.display" = "디스플레이";
 "page.general" = "일반";
 "page.permissions" = "시스템 권한";
@@ -112,7 +112,7 @@
 "panel.attention" = "%@, 조치 필요";
 "panel.checking" = "iPad 확인 중";
 "panel.controlHint" = "Mac 키보드와 마우스로 iPad 제어";
-"panel.detailsHint" = "실시간 프레임률, 전송률 및 연결 시간 보기";
+"panel.detailsHint" = "키보드, 마우스, 미리보기 또는 화면 스트리밍 상태 보기";
 "panel.extendHint" = "OpenDisplay로 iPad를 확장 디스플레이로 사용";
 "panel.linkHint" = "시스템 설정 → 디스플레이에서 키보드 및 마우스 연결 확인";
 "panel.mode" = "iPad 모드";
@@ -120,7 +120,8 @@
 "panel.quit" = "iPad USB 모드 종료";
 "panel.reading" = "iPad 상태 확인 중";
 "panel.settings" = "설정…";
-"panel.settingsHint" = "언어, 디스플레이, USB, 자동화, 단축키 및 권한 설정";
+"panel.settingsHint" = "언어, 디스플레이, 연결, 자동화, 단축키 및 권한 설정";
+"panel.title" = "JAiPad";
 
 /* permissions */
 "permissions.access" = "손쉬운 사용";
@@ -150,20 +151,18 @@
 "quality.label" = "화질";
 "quality.note" = "화질을 변경하면 스트리밍이 다시 시작됩니다. 해상도와 코덱은 기기에 따라 달라집니다.";
 "quality.scale" = "캡처 배율";
-"quality.stream" = "USB 스트리밍";
+"quality.stream" = "스트리밍";
 
 /* receiver */
-"receiver.check" = "USB 연결을 유지하고 iPad에 OpenDisplay가 열려 있는지 확인하세요.";
+"receiver.check" = "연결을 유지하고 iPad에 OpenDisplay가 열려 있는지 확인하세요.";
 "receiver.install" = "iPad에 OpenDisplay가 설치되어 있는지 확인하거나 직접 여세요.";
-"receiver.launchFailed" = "Xcode가 앱을 실행할 수 없습니다. iPad에서 직접 여세요.";
 "receiver.launching" = "iPad에서 OpenDisplay 여는 중";
-"receiver.noXcode" = "Xcode를 찾을 수 없습니다. iPad에서 직접 OpenDisplay를 여세요.";
 "receiver.pair" = "앱을 직접 열거나 iPad 잠금 해제, USB 페어링 및 개발자 모드 상태를 확인하세요.";
 "receiver.waiting" = "iPad 응답 대기 중";
 
 /* reminder */
 "reminder.done" = "확인";
-"reminder.hint" = "iPad 잠금을 해제하고 USB 연결을 유지하세요. OpenDisplay를 열면 데스크탑이 자동으로 확장됩니다.";
+"reminder.hint" = "iPad 잠금을 해제하고 연결을 유지하세요. OpenDisplay를 열면 데스크탑이 자동으로 확장됩니다.";
 "reminder.suppress" = "다시 표시하지 않음";
 
 /* retry */
@@ -211,17 +210,17 @@
 "status.failedHint" = "화면 기록 권한과 iPad 수신 앱을 확인한 후 다시 시도하세요.";
 "status.idle" = "연결 안 됨";
 "status.idleHint" = "등록된 iPad를 연결하고 잠금을 해제한 후 화면 확장을 선택하세요.";
-"status.keepUnlocked" = "iPad 잠금 해제 상태와 USB 연결을 유지하세요.";
+"status.keepUnlocked" = "iPad 잠금 해제 상태와 연결을 유지하세요.";
 "status.manual" = "USB 연결 시 자동 전환이 꺼져 있습니다.";
 "status.mirror" = "화면 미러링 중";
 "status.open" = "iPad에서 OpenDisplay 열기";
-"status.openHint" = "USB 연결을 유지하고 iPad에서 OpenDisplay를 화면에 열어 두세요.";
+"status.openHint" = "연결을 유지하고 iPad에서 OpenDisplay를 화면에 열어 두세요.";
 "status.paused" = "화면 공유 중지됨";
 "status.permission" = "화면 기록 권한 필요";
 "status.permissionHint" = "iPad로 화면을 보내려면 권한을 허용하세요.";
 "status.preparing" = "데스크탑 확장 중";
 "status.preparingMirror" = "미러링 준비 중";
-"status.reconnecting" = "USB 연결 끊김, 다시 연결 중";
+"status.reconnecting" = "다시 연결 중…";
 "status.recovering" = "화면 캡처 복구 중";
 "status.resume" = "계속하려면 다시 연결을 선택하세요.";
 "status.retryHint" = "iPad에서 OpenDisplay를 확인하거나 직접 다시 연결하세요.";
@@ -234,6 +233,15 @@
 "status.unsupported" = "이 macOS 버전에서는 iPad 상태를 읽을 수 없습니다.";
 
 /* stream */
+"stream.agent" = "Agent";
+"stream.agentOff" = "꺼짐";
+"stream.controlNote" = "키보드와 마우스 상태는 macOS에서 제공합니다. USB 또는 Wi-Fi는 앱이 iPad에 연결되는 방식을 나타냅니다. 키보드와 마우스는 다른 연결을 사용할 수 있습니다.";
+"stream.device" = "앱과 iPad 간 연결";
+"stream.keyboard" = "키보드 및 마우스";
+"stream.linked" = "연결됨";
+"stream.preview" = "iPad 미리보기";
+"stream.unknown" = "확인되지 않음";
+"stream.unlinked" = "연결 안 됨";
 "stream.codec" = "비디오 코덱";
 "stream.copied" = "복사됨";
 "stream.copy" = "진단 정보 복사";
@@ -281,13 +289,16 @@
 "wake.yes" = "예, 켜기";
 
 /* xcode */
-"xcode.required" = "전체 Xcode 앱 필요";
-"xcode.setup" = "이 기능을 켜기 전에 Xcode를 설치하고 실행한 후 iPad를 USB로 페어링하고 iPad에서 개발자 모드를 켜세요.";
 "control.linked" = "유니버설 컨트롤 연결됨";
 "control.unlinked" = "키보드 및 마우스 연결 안 됨";
 "control.verify" = "포인터를 iPad로 이동하여 확인하세요.";
 "control.relink" = "다시 연결…";
 "preview.title" = "iPad USB 미리보기";
+"preview.usbMode" = "USB 미리보기 모드";
+"preview.compatibility" = "호환성 우선";
+"preview.smooth" = "부드러움 우선";
+"preview.usbNote" = "호환성 우선은 iPad 소리를 유지하지만 화면 갱신이 느리고 개발자 모드가 필요합니다. 부드러움 우선은 갱신이 빠르지만 iPad 스피커에서 소리가 나지 않을 수 있습니다.";
+"preview.compatibilityFailed" = "미리보기를 시작할 수 없습니다. 개발자 설정을 확인하거나 USB 미리보기에서 부드러움 우선을 선택하세요.";
 "preview.starting" = "미리보기 준비 중…";
 "preview.stopping" = "미리보기 중지 중…";
 "preview.failed" = "잠금 해제된 iPad 한 대만 연결하고 다시 시도하세요.";
@@ -303,7 +314,7 @@
 "touch.rotation" = "화면 방향 확인";
 "touch.orientationHint" = "회전 잠금을 풀고 화면이 회전한 후 다시 시도하세요. 클릭하면 터치가 꺼집니다.";
 "touch.failed" = "보기 전용";
-"touch.requirements" = "Xcode 호환성, USB 페어링, 개발자 모드 및 iPad 잠금 해제 상태를 확인한 후 클릭하여 다시 시도하세요.";
+"touch.requirements" = "터치를 사용할 수 없습니다. USB 페어링, 잠금 해제, 개발자 모드를 확인하세요. 이미지 준비 시 인터넷에 연결하고 클릭하여 다시 시도하세요.";
 
 "preview.agentFailed" = "접근 불가";
 "preview.stopAll" = "모두 중지";
@@ -317,6 +328,25 @@
 "preview.closeSolo" = "미리보기 닫기";
 "preview.switchSolo" = "Agent 중지 후 미리보기만 표시";
 "preview.soloStatus" = "미리보기 전용 · Agent 꺼짐";
+"preview.accessInfo" = "Agent 접근 권한 안내";
 "preview.agentHint" = "켜면 같은 Mac 계정의 다른 앱도 iPad 화면을 보고 제어할 수 있습니다.";
 "preview.hint" = "미리보기를 닫아도 Agent가 iPad를 제어할 수 있습니다. 같은 Mac 계정의 다른 앱도 접근할 수 있습니다.";
 "preview.backgroundHint" = "미리보기가 숨겨졌습니다. 같은 Mac 계정의 앱은 계속 iPad 화면을 보고 제어할 수 있습니다.";
+"input.prepare" = "iPad 개발자 이미지를 준비할까요?";
+"input.privacy" = "필요한 경우 GitHub의 doronz88/DeveloperDiskImage에서 이미지를 다운로드하고 확인한 뒤 iPad에 마운트합니다. 일치하는 서명이 없으면 칩 식별자(ECID), 하드웨어 정보, 일회용 난수와 이미지 해시를 HTTPS로 Apple에 보내 서명을 요청합니다. 화면은 업로드하지 않습니다.";
+"input.proceed" = "이미지 준비";
+"input.developer" = "iPad 개발자 모드를 켜세요";
+"input.developerHint" = "iPad 설정 → 개인정보 보호 및 보안에서 개발자 모드를 켜고 재시동 후 확인한 다음 다시 시도하세요. 스위치가 없으면 표시를 요청할 수 있습니다. 자동으로 켜거나 재시동하지 않습니다.";
+"input.reveal" = "스위치 표시";
+"wifi.toggle" = "Wi-Fi 자동 연결 허용";
+"wifi.note" = "USB를 우선 사용합니다. 케이블을 빼면 같은 iPad에 Wi-Fi로 연결하고 다시 꽂으면 USB로 돌아갑니다. 신뢰하는 사설 네트워크에서만 사용하세요.";
+"wifi.saving" = "Wi-Fi 설정 중…";
+"wifi.confirm" = "이 iPad의 Wi-Fi 연결을 허용할까요?";
+"wifi.privacy" = "Finder에서 Wi-Fi로 기기 보기를 켭니다. 나중에 Finder에서 별도로 끄세요. OpenDisplay의 LAN 스트림은 암호화나 인증을 사용하지 않습니다. 신뢰하는 사설 네트워크에서만 사용하세요. 무선 미리보기에는 개발자 모드가 필요하며 화면 갱신이 느립니다.";
+"wifi.allow" = "자동 연결 허용";
+"wifi.failed" = "설정 실패. 등록된 iPad를 USB로 연결하고 잠금을 해제하세요.";
+"wifi.locked" = "Wi-Fi · 잠김";
+"wifi.unlocked" = "Wi-Fi · 잠금 해제됨";
+"wifi.wait" = "USB 또는 신뢰하는 동일한 Wi-Fi에 연결하세요.";
+"wifi.switching" = "연결 전환 중…";
+"wifi.preview" = "iPad Wi-Fi 미리보기";

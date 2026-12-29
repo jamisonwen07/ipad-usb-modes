@@ -1,10 +1,22 @@
 import CoreGraphics
 import Foundation
 
-/// Displayed points use the top-left origin of the upright USB image. CoreDevice
+/// Displayed points use the top-left origin of the upright USB image. Native
 /// touch coordinates use the device's native portrait display, irrespective of rotation.
 enum PreviewOrientation: String, CaseIterable, Codable {
     case portrait, portraitUpsideDown, landscapeLeft, landscapeRight
+
+    // SpringBoard reports interface orientation. The existing landscape
+    // geometry is named for physical device orientation (the opposite side).
+    init?(interfaceValue: Int32) {
+        switch interfaceValue {
+        case 1: self = .portrait
+        case 2: self = .portraitUpsideDown
+        case 3: self = .landscapeLeft
+        case 4: self = .landscapeRight
+        default: return nil
+        }
+    }
 
     var landscape: Bool { self == .landscapeLeft || self == .landscapeRight }
 
@@ -40,7 +52,7 @@ enum PreviewOrientation: String, CaseIterable, Codable {
 }
 
 struct PreviewCommand: Codable {
-    enum Action: String, Codable { case down, move, up, cancel, key }
+    enum Action: String, Codable { case down, move, up, cancel, key, home }
     let action: Action
     var point: CGPoint? = nil
     var landscape = false

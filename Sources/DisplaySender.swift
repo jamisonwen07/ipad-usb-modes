@@ -1,19 +1,35 @@
 import AppKit
 import Combine
 
-// The Objective-C controller owns USB eligibility and Universal Control.
+// The Objective-C controller owns device eligibility and Universal Control.
 // Only its ensureDevice: call may start a new sender, including after a retry.
 @MainActor
 @objc(USBDisplaySender)
 final class DisplaySender: NSObject, ObservableObject {
     @objc let options = DeviceOptions()
     @objc let shortcut = ModeShortcut()
-    @Published private(set) var panelTitle = L("status.idle")
-    @Published private(set) var panelDetail = L("status.idleHint")
+    struct PanelStatus: Equatable {
+        let title: String
+        let detail: String
+        let device: String
+        let control: ControlStatus?
+    }
 
-    @objc func panelStatus(_ title: String, detail: String) {
-        if panelTitle != title { panelTitle = title }
-        if panelDetail != detail { panelDetail = detail }
+    struct ControlStatus: Equatable {
+        let link: ControlConnection
+        let preview: String
+        let agent: String
+    }
+
+    @Published private(set) var panel = PanelStatus(title: L("status.idle"), detail: L("status.idleHint"),
+                                                   device: L("device.reading"), control: nil)
+
+    // The controller supplies a preview status only in Universal Control mode, even when capture is off.
+    @objc func panelStatus(_ title: String, detail: String, device: String, link: ControlConnection,
+                           preview: String?, agent: String?) {
+        let control = preview.map { ControlStatus(link: link, preview: $0, agent: agent ?? L("stream.agentOff")) }
+        let next = PanelStatus(title: title, detail: detail, device: device, control: control)
+        if panel != next { panel = next }
     }
 
     enum Phase: Equatable {
@@ -112,6 +128,39 @@ final class DisplaySender: NSObject, ObservableObject {
         return value == 0 ? 1 : value
     }
 
+    @Published private(set) var wireless = false
+
+    private func transport(_ id: String) -> SenderTransport {
+        wireless ? .pairedWiFi(udid: id, port: 9000) : .usb(udid: id, port: 9000)
+    }
+
+    private var handoffPending = false
+
+    private func markReconnecting() {
+        guard phase != .reconnecting else { return }
+        metrics.interrupted()
+        phase = .reconnecting
+    }
+
+    // Close the old socket even if its network route is still usable.
+    // Keep the capture and virtual display while the controller checks the replacement.
+    @objc func suspendForHandoff() {
+        guard !handoffPending, let sender else { return }
+        handoffPending = true
+        markReconnecting()
+        sender.switchTransport(to: nil)
+    }
+
+    @objc func useWireless(_ value: Bool) {
+        guard wireless != value || handoffPending else { return }
+        wireless = value
+        handoffPending = false
+        if let sender, let target {
+            markReconnecting()
+            sender.switchTransport(to: transport(target))
+        }
+    }
+
     @objc(ensureDevice:)
     func ensure(device: String) {
         guard !device.isEmpty else { stop(); return }
@@ -128,7 +177,7 @@ final class DisplaySender: NSObject, ObservableObject {
         guard !sourceMissing else { finish(.failed); return }
         let serial = Self.serial(for: device)
         let offsetKey = "ODIdentityOffset.\(serial)"
-        let instance = MacSender(transport: .usb(udid: device, port: 9000), name: "iPad",
+        let instance = MacSender(transport: transport(device), name: "iPad",
                                  mode: mode, quality: quality, displaySerial: serial,
                                  identityOffset: UInt32(clamping: UserDefaults.standard.integer(forKey: offsetKey)),
                                  mirrorDisplayID: source?.id)
@@ -150,6 +199,7 @@ final class DisplaySender: NSObject, ObservableObject {
         // Drop every late callback from a previous USB attachment or quality change.
         instance.onHello = { [weak self, weak instance] info in
             guard let self, let instance, self.sender === instance else { return }
+            guard !self.handoffPending else { return }
             self.receiver = info
             self.sizes = instance.displaySizeOutcomes(for: info)
             self.displaySize = DisplaySizeStore.load(key: instance.displaySizeKey(for: info))
@@ -165,14 +215,14 @@ final class DisplaySender: NSObject, ObservableObject {
         }
         instance.onStreamEvent = { [weak self, weak instance] event in
             guard let self, let instance, self.sender === instance else { return }
+            guard !self.handoffPending else { return }
             switch event {
             case .streaming(let config):
                 self.metrics.connected(at: ProcessInfo.processInfo.systemUptime)
                 self.configuration = config
                 self.phase = .streaming
             case .reconnecting:
-                if self.phase != .reconnecting { self.metrics.interrupted() }
-                self.phase = .reconnecting
+                self.markReconnecting()
             case .recovering: self.phase = .recovering
             case .failed: self.finish(.failed)
             }
@@ -191,6 +241,7 @@ final class DisplaySender: NSObject, ObservableObject {
 
     private func finish(_ next: Phase) {
         let old = sender
+        handoffPending = false
         sender = nil
         task?.cancel()
         task = nil

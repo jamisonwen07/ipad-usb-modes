@@ -1,62 +1,108 @@
 import SwiftUI
 
+/// The settings view and copied diagnostics share a snapshot of the same session.
+@MainActor
+struct ConnectionReport {
+    let section: String
+    let rows: [(String, String)]
+    let note: String?
+
+    init(sender: DisplaySender, at now: TimeInterval) {
+        let panel = sender.panel
+        let device = (L("stream.device"), panel.device)
+        if let control = panel.control {
+            let keyboard: String
+            switch control.link {
+            case .connected: keyboard = L("stream.linked")
+            case .disconnected: keyboard = L("stream.unlinked")
+            case .unknown: keyboard = L("stream.unknown")
+            }
+            section = L("mode.control")
+            rows = [(L("stream.keyboard"), keyboard), device,
+                    (L("stream.preview"), control.preview), (L("stream.agent"), control.agent)]
+            note = L("stream.controlNote")
+            return
+        }
+
+        section = L("stream.session")
+        var fields = [(L("stream.status"), sender.phase == .idle ? panel.title : sender.statusTitle)]
+        if sender.isStreaming, let config = sender.configuration {
+            fields.append((L("stream.transport"), sender.wireless ? "Wi-Fi · iPad" : "USB · iPad"))
+            if let id = sender.extendedDisplay?.displayID {
+                let size = CGDisplayBounds(id).size
+                fields.append((L("display.size"), L("stream.size", String(Int(size.width)), String(Int(size.height)))))
+            }
+            let rates = sender.metrics.rates(at: now)
+            fields += [
+                (L("stream.resolution"), "\(config.encodedSize.width) × \(config.encodedSize.height)"),
+                (L("stream.codec"), config.codec == VideoStreamConfiguration.hevcCodec ? "HEVC" : "H.264"),
+                (L("stream.limit"), "\(config.framesPerSecond) FPS"),
+                (L("stream.fps"), rates.map { String(format: "%.1f FPS", $0.fps) } ?? "—"),
+                (L("stream.rate"), rates.map { String(format: "%.2f Mbps", $0.mbps) } ?? "—")
+            ]
+            note = L("stream.note")
+        } else {
+            fields.append(device)
+            note = nil
+        }
+        if sender.metrics.started != nil {
+            fields.append((L("stream.duration"), sender.metrics.duration(at: now)))
+            fields.append((L("stream.reconnects"), String(sender.metrics.reconnects)))
+        }
+        rows = fields
+    }
+
+    var diagnostics: String {
+        let header = [L("app.name") + " " + appVersion, "OpenDisplay 1.37.1", section]
+        return (header + rows.map { $0.0 + "  " + $0.1 }).joined(separator: "\n")
+    }
+}
+
 struct StreamDetails: View {
     @ObservedObject var sender: DisplaySender
     @State private var copied = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let fields = rows(at: ProcessInfo.processInfo.systemUptime)
-            Form {
-                Section(L("stream.session")) {
-                    ForEach(fields.indices, id: \.self) { i in
-                        LabeledContent(fields[i].0) {
-                            Text(fields[i].1).monospacedDigit().textSelection(.enabled)
-                        }
-                    }
-                }
-                Section {
-                    Text(L("stream.note"))
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    HStack {
-                        Button {
-                            let report = [L("app.name") + " " + appVersion, "OpenDisplay 1.37.1"] +
-                                fields.map { $0.0 + "  " + $0.1 }
-                            NSPasteboard.general.clearContents()
-                            copied = NSPasteboard.general.setString(report.joined(separator: "\n"), forType: .string)
-                        } label: { Label(L("stream.copy"), systemImage: "doc.on.doc") }
-                        if copied { Text(L("stream.copied")).foregroundStyle(.secondary) }
-                    }
-                }
-            }.formStyle(.grouped)
+        Group {
+            if sender.metrics.started != nil {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in reportForm }
+            } else {
+                reportForm
+            }
         }
         .onChange(of: copied) { _, value in
             if value { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false } }
         }
     }
 
-    private func rows(at now: TimeInterval) -> [(String, String)] {
-        let c = sender.isStreaming ? sender.configuration : nil
-        let rates = sender.isStreaming ? sender.metrics.rates(at: now) : nil
-        var rows = [(L("stream.status"), sender.phase == .idle ? sender.panelTitle : sender.statusTitle),
-                    (L("stream.transport"), c == nil ? "—" : "USB · iPad")]
-        if let id = sender.extendedDisplay?.displayID {
-            let size = CGDisplayBounds(id).size
-            rows.append((L("display.size"), L("stream.size", String(Int(size.width)), String(Int(size.height)))))
-        }
-        rows += [
-            (L("stream.resolution"), c.map { "\($0.encodedSize.width) × \($0.encodedSize.height)" } ?? "—"),
-            (L("stream.codec"), c.map { $0.codec == "hevc" ? "HEVC" : "H.264" } ?? "—"),
-            (L("stream.limit"), c.map { "\($0.framesPerSecond) FPS" } ?? "—"),
-            (L("stream.fps"), rates.map { String(format: "%.1f FPS", $0.fps) } ?? "—"),
-            (L("stream.rate"), rates.map { String(format: "%.2f Mbps", $0.mbps) } ?? "—"),
-            (L("stream.duration"), sender.metrics.duration(at: now)),
-            (L("stream.reconnects"), String(sender.metrics.reconnects))
-        ]
-        return rows
+    private var reportForm: some View {
+        let report = ConnectionReport(sender: sender, at: ProcessInfo.processInfo.systemUptime)
+        return Form {
+            Section(report.section) {
+                ForEach(report.rows, id: \.0) { label, value in
+                    LabeledContent(label) {
+                        Text(value).monospacedDigit().textSelection(.enabled)
+                            .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Section {
+                if let note = report.note {
+                    Text(note).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        copied = NSPasteboard.general.setString(report.diagnostics, forType: .string)
+                    } label: { Label(L("stream.copy"), systemImage: "doc.on.doc") }
+                    if copied { Text(L("stream.copied")).foregroundStyle(.secondary) }
+                }
+            }
+        }.formStyle(.grouped)
     }
 }
 
 var appVersion: String {
-    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.5.0"
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.7.0"
 }

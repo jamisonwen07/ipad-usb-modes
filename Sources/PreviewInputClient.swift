@@ -1,10 +1,25 @@
 import AppKit
 
-/// Owned by one USB preview session. Closing stdin ends the helper.
+/// Owned by one preview session. Closing stdin ends the helper.
 @MainActor
 final class PreviewInputClient {
     enum State { case off, connecting, ready, rotation, unavailable }
 
+    var wireless = false
+    enum Purpose {
+        case input, receiver, preparePreview
+
+        var arguments: [String] {
+            switch self {
+            case .input: return []
+            case .receiver: return ["--receiver"]
+            case .preparePreview: return ["--prepare-preview"]
+            }
+        }
+    }
+    private let purpose: Purpose
+    private var preparing = false
+    private var approval: NSAlert?
     private var process: Process?
     private var writer: FileHandle?
     private var generation = 0
@@ -14,15 +29,12 @@ final class PreviewInputClient {
     var changed: (() -> Void)?
     var enabled: Bool { state == .ready || state == .rotation }
 
+    init(_ purpose: Purpose = .input) { self.purpose = purpose }
+
     func connect(_ resolve: (@escaping (String?) -> Void) -> Void) {
         guard !enabled, state != .connecting else { return }
         guard let helper = Bundle.main.url(forAuxiliaryExecutable: "PreviewInput"),
-              FileManager.default.isExecutableFile(atPath: helper.path),
-              let marker = Bundle.main.url(forResource: "CoreDevice", withExtension: "version"),
-              let expected = try? String(contentsOf: marker, encoding: .utf8),
-              let framework = Bundle(path: "/Library/Developer/PrivateFrameworks/CoreDevice.framework"),
-              let version = framework.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-              version == expected.trimmingCharacters(in: .whitespacesAndNewlines) else {
+              FileManager.default.isExecutableFile(atPath: helper.path) else {
             state = .unavailable
             return
         }
@@ -31,24 +43,45 @@ final class PreviewInputClient {
         state = .connecting
         resolve { [weak self] value in
             guard let self, token == self.generation else { return }
-            guard let value, let uuid = UUID(uuidString: value) else { self.stop(.unavailable); return }
-            self.launch(helper, uuid: uuid, token: token)
+            guard let value, (22...40).contains(value.utf8.count), value.allSatisfy(\.isHexDigit) else { self.stop(.unavailable); return }
+            self.launch(helper, id: value, token: token)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
-            guard let self, self.generation == token, self.state == .connecting else { return }
+            guard let self, self.generation == token, self.state == .connecting, !self.preparing else { return }
             self.stop(.unavailable)
         }
     }
 
-    private func launch(_ url: URL, uuid: UUID, token: Int) {
+    private func approvePreparation(token: Int, developer: Bool) throws {
+        guard state == .connecting, !preparing else { throw CocoaError(.userCancelled) }
+        preparing = true
+        let alert = NSAlert()
+        approval = alert
+        alert.messageText = developer ? L("input.developer") : L("input.prepare")
+        alert.informativeText = developer ? L("input.developerHint") : L("input.privacy")
+        alert.addButton(withTitle: developer ? L("input.reveal") : L("input.proceed"))
+        alert.addButton(withTitle: L("action.cancel"))
+        NSApp.activate()
+        let response = alert.runModal()
+        guard generation == token else { return }
+        approval = nil
+        guard response == .alertFirstButtonReturn else { throw CocoaError(.userCancelled) }
+        try write(Data((developer ? "reveal" : "approve").utf8))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 320) { [weak self] in
+            if let self, self.generation == token, self.state == .connecting { self.stop(.unavailable) }
+        }
+    }
+
+    private func launch(_ url: URL, id: String, token: Int) {
         let child = Process()
         let input = Pipe(), output = Pipe()
         child.executableURL = url
+        child.arguments = purpose.arguments + (wireless ? ["--wifi"] : [])
         child.standardInput = input
         child.standardOutput = output
         child.standardError = FileHandle.nullDevice
         let handle = input.fileHandleForWriting
-        // A missing/incompatible developer framework must not terminate the main app.
+        // The helper may exit on unplug or a failed pairing check.
         _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
         _ = fcntl(handle.fileDescriptor, F_SETFL, O_NONBLOCK)
         child.terminationHandler = { [weak self] _ in
@@ -61,14 +94,15 @@ final class PreviewInputClient {
             try child.run()
             process = child
             writer = handle
-            try write(Data(uuid.uuidString.utf8))
+            try write(Data(id.utf8))
         } catch { stop(.unavailable); return }
         Task { [weak self] in
             do {
                 for try await status in output.fileHandleForReading.bytes.lines {
                     guard let self, token == self.generation else { return }
                     switch status {
-                    case "ready", "active": self.state = .ready
+                    case "prepare", "developer": try self.approvePreparation(token: token, developer: status == "developer")
+                    case "ready", "active": self.preparing = false; self.state = .ready
                     case "rotation": self.state = .rotation; self.finish(false)
                     case let line where line.hasPrefix("sent "):
                         if let receipt = self.receipt, line == "sent " + receipt.uuidString { self.finish(true) }
@@ -114,7 +148,7 @@ final class PreviewInputClient {
                 if index == events.count - 1 { event.receipt = id }
                 send(event)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + (wireless ? 3 : 1.5)) { [weak self] in
                 if self?.receipt == id { self?.stop(.unavailable) }
             }
         }
@@ -124,6 +158,9 @@ final class PreviewInputClient {
         finish(false)
         if enabled { try? write(JSONEncoder().encode(PreviewCommand(action: .cancel))) }
         generation += 1
+        if let approval, NSApp.modalWindow === approval.window { NSApp.abortModal() }
+        approval = nil
+        preparing = false
         try? writer?.close()
         writer = nil
         if let child = process {
@@ -133,6 +170,29 @@ final class PreviewInputClient {
         }
         process = nil
         state = result
+    }
+}
+
+/// Receiver launches use the same device checks and setup prompt but never open
+/// a touch session or an Agent socket. There is no caller-selectable bundle ID.
+@MainActor
+@objc final class USBReceiverLauncher: NSObject {
+    private let client = PreviewInputClient(.receiver)
+
+    @objc func launch(_ identifier: String, wireless: Bool, completion: @escaping (Bool) -> Void) {
+        client.wireless = wireless
+        client.changed = { [weak self] in
+            guard let self, client.state == .ready || client.state == .unavailable else { return }
+            let success = client.state == .ready
+            cancel()
+            completion(success)
+        }
+        client.connect { $0(identifier) }
+    }
+
+    @objc func cancel() {
+        client.changed = nil
+        client.stop()
     }
 }
 
