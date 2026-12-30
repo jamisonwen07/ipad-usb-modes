@@ -107,3 +107,18 @@ check-image-source: preview-input
 	xcrun swiftc -target $(TARGET) -module-cache-path build/ModuleCache -O -parse-as-library -D IMAGE_CHECK -import-objc-header InputBridge/Device.h \
 		InputBridge/DeveloperImage.swift Tests/DeveloperImageTests.swift build/usb-cargo/$(subst arm64,aarch64,$(ARCH))-apple-darwin/release/libipad_usb_input.a -framework IOKit -o build/preview-input/check-source
 	build/preview-input/check-source
+
+# Only release-notarized submits a new DMG. Credentials stay in Keychain.
+.PHONY: release release-dry-run release-notarized release-resume test-release
+release: release-dry-run
+release-dry-run:
+	@python3 -B Scripts/release.py local
+
+release-notarized:
+	@python3 -B Scripts/release.py notarize
+
+release-resume:
+	@python3 -B Scripts/release.py resume
+
+test-release:
+	@python3 -B Tests/ReleaseTests.py

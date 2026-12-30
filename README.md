@@ -92,6 +92,8 @@ shasum -a 256 "$HOME/Downloads/JAiPad-v0.7.0-universal.dmg"
 | **相容** | 希望保留 iPad 喇叭聲音，或主要讓 Agent 辨識和操作 | idevice 逐張取圖，更新較慢。需要[開發者模式與映像](#第一次啟用輸入)。 |
 | **流暢** | 希望更快看到畫面變化，或只想看畫面且不想開啟開發者模式 | 使用 USB 系統擷取。iPad 可能把音訊送到「系統擷取」，導致喇叭暫時無聲。Mac 不播放該音訊。 |
 
+啟用 Hardened Runtime 的版本首次使用 **流暢** 時，macOS 可能詢問是否允許使用相機。JAiPad 透過系統影像擷取介面讀取已登錄 iPad 的 USB 畫面。如果不想授權，可繼續使用 **相容**。若授權時預覽已逾時，請重新開啟預覽或 Agent。
+
 切換時，現有的 USB 預覽會短暫停頓。App 保留單獨預覽、Agent 存取和前景或背景選擇，待新畫面到達後才恢復操作。切換前的操作憑證會失效。相容模式無法啟動時不會自行切到流暢模式。這項設定不影響 Wi-Fi 預覽、通用控制鍵鼠或延伸與鏡像串流。
 
 ### 只看畫面或自己操作
@@ -243,14 +245,14 @@ make test
 make test-input
 ```
 
-製作臨時簽署的公開副本請依[公開版建置步驟](BUILD-PUBLIC.md)。個人建置請依下列流程，簽章可能顯示姓名和帳號信箱，請勿公開散布。
+從乾淨的 Git 工作目錄執行 `make release` 可在本機測試、封裝並驗證 DMG、原始碼 ZIP 和 SHA-256 校驗碼，不會送交 Apple 或上傳 GitHub。正式公證使用獨立指令，詳見[自動化發行與單獨建置](BUILD-PUBLIC.md)。個人建置請依下列流程，簽章可能顯示姓名和帳號信箱，請勿公開散布。
 
 1. 在 **Xcode → Settings → Apple Accounts → Manage Certificates** 建立 Apple Development 憑證。用 `security find-identity -v -p codesigning` 確認。[Apple 憑證管理說明](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates)
 2. 執行一次 `make pin-signing`。有多張憑證時用 `make pin-signing IDENTITY=完整指紋`。本機 `.signing-identity` 僅保存公開指紋，私鑰留在鑰匙圈。
 3. 執行 `make check-signing`，再執行 `make universal`。輸出為 `build/JAiPad.app`，不會自動安裝。只需目前架構的主程式時可執行 `make`。
 4. 升級前執行 `make verify-update` 和 `make test-signing`。預設比較 `~/Applications/JAiPad.app`。若裝在其他位置，建置和驗證時都加上 `INSTALLED_APP="/Applications/JAiPad.app"`，並依實際路徑調整。
 
-封裝會檢查憑證鏈、指紋、App 識別碼和雙向指定要求。若從臨時簽署轉移或更換憑證，先核對來源並保留可還原的舊版，用另行簽署的副本測試移轉。詳見 [Apple 簽署要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)。
+本機與公開版封裝都會為主程式及 `PreviewInput` 啟用 Hardened Runtime，並逐一驗證每個架構。更新時可從未啟用的舊版升級。本機封裝另會檢查憑證鏈、指紋、App 識別碼和雙向指定要求。若從臨時簽署轉移或更換憑證，先核對來源並保留可還原的舊版，用另行簽署的副本測試移轉。詳見 [Apple 簽署要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)。
 
 原位更新後，檢查圖形 App 首次啟動日誌的 `screenRecording=allowed`、系統權限頁面及實際送出的影格。`--status` 無法確認圖形 App 的錄製授權。若 macOS 要求重新授權，請核對簽章與路徑，依提示操作。
 

@@ -50,6 +50,7 @@
 - **本機安裝**使用固定 Apple Development 身分。`make universal` 產生本機簽署版，不會自動安裝。預設安裝位置為 `~/Applications/JAiPad.app`，若位置不同，建置與驗證時都要指定 `INSTALLED_APP`。簽章不符時先查明原因，避免用臨時簽署版覆蓋。
 - **升級驗證**核對圖形 App 首次啟動紀錄的 `screenRecording=allowed` 與實際傳送結果。`--status` 只能查詢裝置和模式等狀態。不要直接修改 macOS 隱私權資料庫。
 - **版本更新**同步調整 `Info.plist` 的版本與建置號、`Sources/StreamDetails.swift` 的備用版號、兩份 README 的版本和下載連結。提交前檢查作者與提交者使用 GitHub noreply 信箱。
-- **公開發行**依 [BUILD-PUBLIC.md](BUILD-PUBLIC.md) 從同一提交的乾淨原始碼執行 `./Scripts/public-app.sh`。使用腳本輸出的獨立 Universal App，確認兩個架構均為臨時簽章。個人簽署版可能含姓名及信箱，僅留在本機。
+- **公開發行**依 [BUILD-PUBLIC.md](BUILD-PUBLIC.md) 在乾淨工作目錄執行 `make release`。此本機流程從提交封存檔建置，沿用 `./Scripts/public-app.sh` 並驗證兩種架構的臨時簽章。個人簽署版可能含姓名及信箱，僅留在本機。
+- **公證**修改發行流程時先跑 `make test-release`。只有明確要求向 Apple 送件時才用 `make release-notarized`。已取得送件編號時用 `make release-resume` 續跑。僅 `assets/` 內的三份附件供發行，勿上傳公證紀錄。
 - **發行附件**包含唯讀 DMG、對應原始碼 ZIP 和 `SHA256SUMS.txt`。DMG 內一併放入原始碼 ZIP、`LICENSE`、`LICENSE-MIT` 和 `ThirdPartyNotices.txt`。發布前核對標籤、簽章和內容，發布後從公開連結下載並比對校驗碼。
 - **隱私**勿提交或公開 `.signing-identity`、私鑰、裝置識別碼、本機使用者路徑或未遮蔽的紀錄。只上傳逐項確認過的發行附件，避免打包整個工作目錄或 `build/`。

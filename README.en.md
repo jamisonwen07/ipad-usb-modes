@@ -92,6 +92,8 @@ Open **Settings… → Device & Connection → USB Preview Mode**. New installat
 | **Compatibility** | Keeping sound on the iPad while using preview or Agent | idevice retrieves individual frames. Refreshes are slower. Requires [Developer Mode and a developer image](#set-up-input-for-the-first-time). |
 | **Smooth** | Faster updates or viewing without Developer Mode | USB system capture can divert audio from the iPad speakers. The Mac app does not play that audio. |
 
+On builds with Hardened Runtime, macOS may ask for camera access the first time you use **Smooth**. JAiPad uses the system video capture interface to read the registered iPad’s screen over USB. You can keep using **Compatibility** if you prefer not to grant access. If the preview times out during authorization, reopen the preview or turn Agent access back on.
+
 Changing modes briefly pauses an active USB preview. Standalone viewing, Agent access and window visibility are preserved while the app waits for a new frame. Read the screen again before sending commands. If Compatibility fails, the app will not automatically switch to Smooth. The choice leaves Wi-Fi preview, Universal Control input and display streaming unchanged.
 
 ### Watch or control the iPad yourself
@@ -243,14 +245,14 @@ make test
 make test-input
 ```
 
-For an ad hoc public copy, follow [Building the public app](BUILD-PUBLIC.md). For personal builds, follow the steps below. Personal signatures can reveal the developer’s name and email address. Keep these builds private.
+Run `make release` from a clean Git checkout to test, package and verify the DMG, matching source ZIP and SHA-256 checksums locally. It never submits to Apple or publishes to GitHub. Notarization uses a separate command. See [Automated releases and standalone builds](BUILD-PUBLIC.md). For personal builds, follow the steps below. Personal signatures can reveal the developer’s name and email address. Keep these builds private.
 
 1. Create an Apple Development certificate in **Xcode → Settings → Apple Accounts → Manage Certificates**. Check it with `security find-identity -v -p codesigning`. See [Apple’s certificate guide](https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates).
 2. Run `make pin-signing` once. For multiple identities, use `make pin-signing IDENTITY=FULL_FINGERPRINT`. The local `.signing-identity` file contains only the public fingerprint. The private key stays in Keychain.
 3. Run `make check-signing`, then `make universal`. The output is `build/JAiPad.app`. Installation is a separate step. Use `make` for a main executable targeting the current architecture.
 4. Before upgrading, run `make verify-update` and `make test-signing`. The reference app defaults to `~/Applications/JAiPad.app`. For a different location, pass `INSTALLED_APP="/Applications/JAiPad.app"` to both build and verification commands, adjusting the path as needed.
 
-Packaging checks the certificate chain, fingerprint, bundle identifier and designated requirements in both directions. When migrating from an ad hoc signature or changing certificates, verify the original, keep a recoverable copy and test with a separately signed copy. See [Apple’s code signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/).
+Local and public packaging enable Hardened Runtime for the main executable and `PreviewInput` and verify each architecture. You can upgrade from an older build without Hardened Runtime. Local packaging also checks the certificate chain, fingerprint, bundle identifier and designated requirements in both directions. When migrating from an ad hoc signature or changing certificates, verify the original, keep a recoverable copy and test with a separately signed copy. See [Apple’s code signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/).
 
 After an in-place upgrade, check the GUI app’s first startup log for `screenRecording=allowed`, review Permissions and confirm that frames are actually sent. `--status` cannot confirm the GUI app’s recording permission. If macOS prompts again, check the signature and installation path and follow the prompt.
 

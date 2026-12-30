@@ -54,6 +54,8 @@ requirement() {
 compare() {
     verify "$1"
     verify "$2"
+    # Older installations can predate Hardened Runtime. Only require it on the candidate.
+    ./Scripts/verify-runtime.sh "$2"
     local previous next
     previous=$(requirement "$1")
     next=$(requirement "$2")
@@ -74,12 +76,10 @@ case "${1:-}" in
     sign)
         check_identity
         check_bundle "$2"
-        if [[ -f "$2/Contents/MacOS/PreviewInput" ]]; then
-            /usr/bin/codesign --force --sign "$identity" --identifier "$bundle.preview-input" "$2/Contents/MacOS/PreviewInput"
-            /usr/bin/codesign --verify --strict "$2/Contents/MacOS/PreviewInput"
-        fi
-        /usr/bin/codesign --force --sign "$identity" "$2"
+        /usr/bin/codesign --force --options runtime --sign "$identity" --identifier "$bundle.preview-input" "$2/Contents/MacOS/PreviewInput"
+        /usr/bin/codesign --force --options runtime --entitlements JAiPad.entitlements --sign "$identity" "$2"
         verify "$2"
+        ./Scripts/verify-runtime.sh "$2"
         requirement "$2" >/dev/null ;;
     verify) verify "$2" ;;
     compare) compare "$2" "$3" ;;

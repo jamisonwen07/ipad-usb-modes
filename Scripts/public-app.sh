@@ -24,9 +24,10 @@ for binary in "$main" "$helper"; do
     fi
     xcrun strip -S "$binary"
 done
-codesign --force --sign - "$helper"
-codesign --force --sign - "$app"
+codesign --force --options runtime --sign - "$helper"
+codesign --force --options runtime --entitlements JAiPad.entitlements --sign - "$app"
 codesign --verify --deep --all-architectures --strict "$app"
+./Scripts/verify-runtime.sh "$app"
 for arch in arm64 x86_64; do
     for target in "$app" "$helper"; do
         codesign -d --arch "$arch" -vv "$target" 2>&1 | grep -Fx 'Signature=adhoc' >/dev/null
