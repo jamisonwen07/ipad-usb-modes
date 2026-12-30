@@ -4,6 +4,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+import plistlib
 import ssl
 import subprocess
 import sys
@@ -136,6 +137,63 @@ class PrivacyTests(unittest.TestCase):
             for prefix, disk in ((b"icns", False), (b"", True)):
                 with self.subTest(encoding=encoding, disk=disk), self.assertRaises(ValueError):
                     privacy.scan(prefix + field, "fixture", disk=disk)
+
+    def test_device_preferences_in_source_zip_are_rejected_without_logging_values(self):
+        for key in ("USBDeviceIdentifier", "WiFiAutoConnectDevice", "AutoOpenDisplayReceiverDevice"):
+            for size in (24, 40):
+                identifier = "aB37" * (size // 4)
+                for fmt in (plistlib.FMT_XML, plistlib.FMT_BINARY):
+                    with self.subTest(key=key, size=size, fmt=fmt):
+                        archive = io.BytesIO()
+                        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+                            z.comment = b"fixture"
+                            data = plistlib.dumps({"profiles": [{key: identifier}]}, fmt=fmt)
+                            z.writestr("fixture/Preferences.plist", data)
+                        with self.assertRaisesRegex(ValueError, "裝置") as failure:
+                            release.check_source(archive, "fixture", "fixture")
+                        self.assertNotIn(identifier, str(failure.exception))
+
+    def test_device_preferences_in_app_and_unrelated_commit_hashes(self):
+        item = self.root / "Settings.plist"
+        commit = "ab37" * 10
+        with patch.object(privacy, "attributes"):
+            for fmt in (plistlib.FMT_XML, plistlib.FMT_BINARY):
+                item.write_bytes(plistlib.dumps({"commit": commit, "USBDeviceIdentifier": ""}, fmt=fmt))
+                privacy.app_bundle(self.root)
+                item.write_bytes(plistlib.dumps({"USBDeviceIdentifier": commit}, fmt=fmt))
+                with self.assertRaisesRegex(ValueError, "裝置"):
+                    privacy.app_bundle(self.root)
+        privacy.scan(("git revision " + commit).encode(), "source")
+
+    def test_text_exports_and_plists_with_long_headers(self):
+        identifier = b"Ab12" * 6
+        for data in (b'{"WiFiAutoConnectDevice":"' + identifier + b'"}',
+                     b"AutoOpenDisplayReceiverDevice = " + identifier + b";",
+                     b"<!--" + b" " * 1200 + b"--><plist><dict><key>USBDeviceIdentifier</key>"
+                     b"<string>" + identifier + b"</string></dict></plist>"):
+            with self.subTest(length=len(data)), self.assertRaisesRegex(ValueError, "裝置"):
+                privacy.scan(data, "fixture")
+        privacy.scan(b'{"commit":"' + b"ab12" * 10 + b'"}', "source")
+
+    def test_unreadable_plists_stop_without_reporting_payload(self):
+        for data in (b"bplist00PrivateExample", b"<plist><string>PrivateExample"):
+            with self.assertRaises(ValueError) as failure:
+                privacy.scan(data, "fixture")
+            self.assertNotIn("PrivateExample", str(failure.exception))
+
+    def test_bom_does_not_hide_the_first_private_term(self):
+        terms = self.root / "terms.txt"
+        terms.write_text("第一筆測試\r\n\nSecondTerm\n", encoding="utf-8-sig")
+        with patch.dict(os.environ, {"PRIVACY_TERMS_FILE": str(terms)}):
+            values = privacy.private_terms()
+            for term in ("第一筆測試", "SecondTerm"):
+                for encoding in ("utf-8", "utf-16le", "utf-16be"):
+                    with self.subTest(term=term, encoding=encoding), self.assertRaises(ValueError):
+                        privacy.scan(term.encode(encoding), "fixture", terms=values)
+            privacy.scan(b"secondterm", "fixture", terms=values)
+            terms.write_text("\n   \n", encoding="utf-8-sig")
+            with self.assertRaisesRegex(ValueError, "空"):
+                privacy.private_terms()
 
     def test_private_terms_block_paths_and_contents(self):
         terms = self.root / "local.txt"

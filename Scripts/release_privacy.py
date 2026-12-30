@@ -2,10 +2,12 @@
 import hashlib
 import os
 from pathlib import Path
+import plistlib
 import re
 import ssl
 import subprocess
 import tempfile
+from xml.parsers.expat import ExpatError
 
 
 def require(ok, message):
@@ -92,10 +94,10 @@ def private_terms():
     path = Path(filename).expanduser().resolve()
     require(path.is_file() and not path.is_relative_to(Path(__file__).resolve().parents[1]),
             "自訂比對清單須位於專案外。")
-    values = [line.strip() for line in path.read_bytes().splitlines() if line.strip()]
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    values = [line.strip() for line in lines if line.strip()]
     require(values, "自訂比對清單是空的。")
-    return tuple(s for value in values for s in (value, value.decode().encode("utf-16le"),
-                                                value.decode().encode("utf-16be")))
+    return tuple(value.encode(codec) for value in values for codec in ("utf-8", "utf-16le", "utf-16be"))
 
 
 ADDRESS = re.compile(rb"@[a-zA-Z0-9.-]{1,253}\.[a-zA-Z]{2,63}\b")
@@ -108,6 +110,38 @@ CONTACT = re.compile(rb"""(?i)\b(?:apple[-_ ]?id|e-?mail|phone|telephone|passwor
                      rb"""access[-_]?token|client[-_]?secret|udid|serialnumber)\b["']?\s*(?:[:=]|</key>\s*<string>)\s*"""
                      rb"""["']?[a-z0-9+][a-z0-9+./_-]{7,}""")
 TW_MOBILE = re.compile(rb"(?<!\w)(?:\+886[ -]?9|09)[0-9]{2}[ -]?[0-9]{3}[ -]?[0-9]{3}(?!\w)")
+DEVICE_PREFERENCES = {"USBDeviceIdentifier", "WiFiAutoConnectDevice", "AutoOpenDisplayReceiverDevice"}
+DEVICE_FIELD = re.compile(
+    rb"\b(?:" + b"|".join(key.encode() for key in sorted(DEVICE_PREFERENCES)) +
+    rb""")\b["']?\s*[:=]\s*["']?(?:[a-fA-F0-9]{24}|[a-fA-F0-9]{40})\b"""
+)
+
+
+def check_device_preferences(data, area):
+    # main.m stores identifiers without hyphens. A bare 40-digit hex string
+    # can also be a Git commit, so check the preference key and value together.
+    if data.startswith(b"bplist00"):
+        fmt = plistlib.FMT_BINARY
+    elif re.match(rb"^(?:\xef\xbb\xbf)?\s*<(?:plist\b|\?xml\b|!--|!DOCTYPE\b)", data) and b"<plist" in data:
+        fmt = plistlib.FMT_XML
+    else:
+        return
+    try:
+        pending = [plistlib.loads(data, fmt=fmt)]
+    except (plistlib.InvalidFileException, ExpatError, ValueError, TypeError, OverflowError):
+        raise ValueError(f"個資檢查未通過，{area} 無法解析屬性列表。") from None
+    seen = set()
+    while pending:
+        item = pending.pop()
+        if not isinstance(item, (dict, list)) or id(item) in seen:
+            continue
+        seen.add(id(item))
+        if isinstance(item, dict):
+            for key in DEVICE_PREFERENCES.intersection(item):
+                require(not item[key], f"{area} 含已登錄的裝置識別碼。")
+            pending.extend(item.values())
+        else:
+            pending.extend(item)
 
 
 def has_address(raw, compressed, original=None):
@@ -138,11 +172,12 @@ def has_address(raw, compressed, original=None):
 
 def scan(data, area, *, helper=False, terms=(), disk=False):
     require(not any(s in data for s in terms), f"{area} 含自訂清單中的資料。")
+    check_device_preferences(data, area)
     # Include strings embedded in Mach-O files, binary plists and localized resources.
     for raw in (data, data.replace(b"\x00", b"")) if b"\x00" in data else (data,):
         require(not LOCAL.search(raw), f"{area} 含本機路徑。")
         require(not SECRET.search(raw), f"{area} 疑似含私鑰或存取權杖。")
-        require(not DEVICE.search(raw), f"{area} 疑似含裝置或送件識別碼。")
+        require(not DEVICE.search(raw) and not DEVICE_FIELD.search(raw), f"{area} 疑似含裝置或送件識別碼。")
         require(not CONTACT.search(raw) and not TW_MOBILE.search(raw), f"{area} 疑似含帳號、聯絡資料或密碼。")
         if helper:
             # Two upstream assembly credits in PreviewInput. No domain-wide exception.

@@ -76,7 +76,9 @@ Apple Development 簽章可能顯示姓名及帳號信箱。請將這份 App 留
 - 正式發行會先檢查指定憑證，再從兩個執行檔的各架構和 DMG 實際簽章核對憑證。遇到額外的身分欄位、信箱或主體別名就停止。送交 Apple 前以及附加票證後都會檢查附件，續跑時也會檢查最終副本。
 - 重查本機已完成的批次可執行 `make check-release-privacy RUN=批次目錄名稱`。使用 `build/releases/` 下以 `local-` 或 `notarized-` 開頭的目錄名稱。正式版需指定原憑證指紋。上述兩個檢查指令都不會建置、申請憑證、送件或發布。
 
-檢查會攔截常見的電子郵件、本機路徑、台灣手機號碼、裝置識別碼、私鑰與權杖格式，以及多餘檔案和異常連結。可選用 `PRIVACY_TERMS_FILE` 指向專案外的 UTF-8 純文字檔，每行放一個需攔截的姓名、地址或其他字串，區分大小寫。若清單包含正式憑證上的姓名，正式流程也會停止。請勿把實際資料寫進測試或專案。
+檢查會攔截常見的電子郵件、本機路徑、台灣手機號碼、裝置識別碼、私鑰與權杖格式，以及多餘檔案和異常連結。檢查 XML 和二進位 plist 時，會依 JAiPad 的裝置登錄、Wi-Fi 自動連線及自動開啟接收端設定鍵辨認已移除連字號的識別碼。
+
+可選用 `PRIVACY_TERMS_FILE` 指向專案外的 UTF-8 純文字檔（可含 BOM），每行放一個需攔截的姓名、地址或其他字串，區分大小寫。若清單包含正式憑證上的姓名，正式流程也會停止。請勿把實際資料寫進測試或專案。
 
 成功時僅在批次目錄寫入 `privacy-report.json`，記錄已檢查的項目、簽章類型和附件雜湊。檢查未通過時會停止，請先修正來源再重建。這些規則無法辨認所有姓名、圖片上的文字或編碼後的個資，發布前仍需人工檢視。只分享 `assets/` 中的三個附件。
 
@@ -177,7 +179,9 @@ Each run creates a unique directory under `build/releases/`. The `local-` prefix
 - Formal runs check the selected certificate and the embedded certificates in both architectures of each executable and in the DMG. Extra subject fields, email addresses or subject alternative names stop the run. Checks apply before submission and after stapling, including on resume.
 - Recheck a completed batch with `make check-release-privacy RUN=batch-directory-name`. Use a `local-` or `notarized-` directory name under `build/releases/`. Signed batches require the original fingerprint. Both check commands run without building, requesting certificates, submitting or publishing.
 
-Checks cover common email addresses, local paths, Taiwanese mobile numbers, device identifiers, keys and tokens, unexpected files and unsafe links. Optionally set `PRIVACY_TERMS_FILE` to a UTF-8 text file outside the checkout with one case-sensitive value per line, for example a name or address. Listing the certificate holder's name also blocks the signed workflow. Keep private values out of the repository and tests.
+Checks cover common email addresses, local paths, Taiwanese mobile numbers, device identifiers, keys and tokens, unexpected files and unsafe links. When scanning XML and binary plists, the checker uses the JAiPad keys for device registration, Wi-Fi auto-connect and automatic receiver launch to identify device IDs stored without hyphens.
+
+Optionally set `PRIVACY_TERMS_FILE` to a UTF-8 text file (with or without a BOM) outside the checkout with one case-sensitive value per line, for example a name or address. Listing the certificate holder's name also blocks the signed workflow. Keep private values out of the repository and tests.
 
 A successful batch stores a local `privacy-report.json` with the checks, signature type and artifact hashes. If blocked, fix the source and rebuild. Manually review names, visible text in images and encoded data that pattern matching may miss. Only distribute the three files inside `assets/`.
 

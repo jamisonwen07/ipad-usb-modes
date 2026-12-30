@@ -1,5 +1,6 @@
 """Package a clean JAiPad commit. Only the explicit notarize action uploads a DMG."""
 import argparse
+from dataclasses import dataclass, field
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from typing import NamedTuple, Optional
 import uuid
 import zipfile
 
@@ -26,6 +28,36 @@ EXTRAS = {
     "01 首次安裝.png": ".github/assets/first-launch-zh-Hant.png",
     "02 Install JAiPad.png": ".github/assets/first-launch-en.png",
 }
+
+
+class ReleaseFiles(NamedTuple):
+    dmg: Path
+    archive: Path
+    sums: Path
+
+    def checksums(self):
+        return "".join(f"{digest(path)}  {path.name}\n" for path in (self.dmg, self.archive))
+
+
+@dataclass(frozen=True)
+class ReleaseContext:
+    folder: Path
+    version: str
+    commit: str
+    identity: Optional[str] = field(default=None, repr=False)
+
+    @property
+    def prefix(self):
+        return "JAiPad-v" + self.version
+
+    def files_in(self, directory: Path) -> ReleaseFiles:
+        return ReleaseFiles(dmg=directory / (self.prefix + "-universal.dmg"),
+                            archive=directory / (self.prefix + "-source.zip"),
+                            sums=directory / "SHA256SUMS.txt")
+
+    @property
+    def pending(self) -> ReleaseFiles:
+        return self.files_in(self.folder / "pending")
 
 
 def require(ok, message):
@@ -131,12 +163,13 @@ def verify_app(app, identity):
     verify_signature(app / "Contents/MacOS/PreviewInput", identity, BUNDLE + ".preview-input")
 
 
-def check_image(dmg, archive, prefix, identity, commit):
+def check_image(batch: ReleaseContext, files: ReleaseFiles):
+    dmg, archive = files.dmg, files.archive
     require(all(p.is_file() and not p.is_symlink() for p in (dmg, archive)), "發行附件類型錯誤。")
-    check_source(archive, prefix, commit)
+    check_source(archive, batch.prefix, batch.commit)
     privacy.scan(dmg.read_bytes(), "DMG", terms=privacy.private_terms(), disk=True)
-    if identity:
-        verify_signature(dmg, identity, BUNDLE + ".dmg", disk=True)
+    if batch.identity:
+        verify_signature(dmg, batch.identity, BUNDLE + ".dmg", disk=True)
     else:
         info = subprocess.run(["codesign", "-dvv", dmg], capture_output=True,
                               env=dict(os.environ, LC_ALL="C"))
@@ -151,9 +184,9 @@ def check_image(dmg, archive, prefix, identity, commit):
             require(digest(mount / archive.name) == digest(archive), "DMG 中的原始碼與附件不一致。")
             with zipfile.ZipFile(archive) as z:
                 for name, relative in EXTRAS.items():
-                    require((mount / name).read_bytes() == z.read(prefix + "/" + relative),
+                    require((mount / name).read_bytes() == z.read(batch.prefix + "/" + relative),
                             "DMG 中的安裝圖解或授權文件不符。")
-            verify_app(mount / "JAiPad.app", identity)
+            verify_app(mount / "JAiPad.app", batch.identity)
         finally:
             run("hdiutil", "detach", "-quiet", mount)
     finally:
@@ -162,18 +195,16 @@ def check_image(dmg, archive, prefix, identity, commit):
             mount.rmdir()
 
 
-def build(run_dir, commit, prefix, identity):
-    pending = run_dir / "pending"
-    pending.mkdir()
-    archive = pending / (prefix + "-source.zip")
-    dmg = pending / (prefix + "-universal.dmg")
-    with tempfile.TemporaryDirectory(dir=run_dir) as scratch:
-        snapshot = Path(scratch) / archive.name
-        run("git", "archive", "--format=zip", "--prefix=" + prefix + "/", "-o", snapshot, commit)
-        check_source(snapshot, prefix, commit)
-        snapshot.rename(archive)
-        run("ditto", "-x", "-k", archive, scratch)
-        source = Path(scratch) / prefix
+def build(batch: ReleaseContext):
+    files = batch.pending
+    files.archive.parent.mkdir()
+    with tempfile.TemporaryDirectory(dir=batch.folder) as scratch:
+        snapshot = Path(scratch) / files.archive.name
+        run("git", "archive", "--format=zip", "--prefix=" + batch.prefix + "/", "-o", snapshot, batch.commit)
+        check_source(snapshot, batch.prefix, batch.commit)
+        snapshot.rename(files.archive)
+        run("ditto", "-x", "-k", files.archive, scratch)
+        source = Path(scratch) / batch.prefix
         print("從對應原始碼執行測試與 Universal 建置…", flush=True)
         run("make", "test-release", "test", "test-input", "test-video", "test-ui", cwd=source)
         # Reuse stripping, privacy checks, resources and the two-architecture public build.
@@ -181,21 +212,20 @@ def build(run_dir, commit, prefix, identity):
         app = source / result.splitlines()[-1]
         require(app.name == "JAiPad.app" and app.resolve().is_relative_to(source / "build"),
                 "公開版建置路徑異常。")
-        if identity:
-            sign_app(app, identity, source)
-        verify_app(app, identity)
+        if batch.identity:
+            sign_app(app, batch.identity, source)
+        verify_app(app, batch.identity)
         contents = Path(scratch) / "payload"
         contents.mkdir()
         app.rename(contents / "JAiPad.app")
         (contents / "Applications").symlink_to("/Applications")
         for name, relative in EXTRAS.items():
             shutil.copyfile(source / relative, contents / name)
-        shutil.copyfile(archive, contents / archive.name)
+        shutil.copyfile(files.archive, contents / files.archive.name)
         run("hdiutil", "create", "-quiet", "-fs", "HFS+", "-format", "UDZO",
-            "-volname", prefix.replace("-", " "), "-srcfolder", contents, dmg)
-    if identity:
-        sign_image(dmg, identity)
-    return dmg, archive
+            "-volname", batch.prefix.replace("-", " "), "-srcfolder", contents, files.dmg)
+    if batch.identity:
+        sign_image(files.dmg, batch.identity)
 
 
 def sign_image(dmg, identity):
@@ -208,22 +238,24 @@ def notary(profile, command, arg, *options):
     return json.loads(value)
 
 
-def submit(folder, profile, dmg, archive, prefix, identity, commit):
-    state = {"dmg": digest(dmg), "source": digest(archive)}
-    check_image(dmg, archive, prefix, identity, commit)
-    require(state["dmg"] == digest(dmg) and state["source"] == digest(archive),
+def submit(batch: ReleaseContext, profile):
+    files = batch.pending
+    state = {"dmg": digest(files.dmg), "source": digest(files.archive)}
+    check_image(batch, files)
+    require(state["dmg"] == digest(files.dmg) and state["source"] == digest(files.archive),
             "檢查後附件已變動，停止送件。")
     print("送件前個資檢查通過。正式簽章會公開憑證名稱與 Team ID。", flush=True)
-    response = notary(profile, "submit", dmg, "--no-wait")
+    response = notary(profile, "submit", files.dmg, "--no-wait")
     state["id"] = str(uuid.UUID(response["id"]))
-    (folder / "submission.json").write_text(json.dumps(state, indent=2) + "\n")
-    print(f"送件編號 {state['id']}。中斷後可執行 make release-resume RUN={folder.name}", flush=True)
+    (batch.folder / "submission.json").write_text(json.dumps(state, indent=2) + "\n")
+    print(f"送件編號 {state['id']}。中斷後可執行 make release-resume RUN={batch.folder.name}", flush=True)
 
 
-def accepted(folder, profile, dmg, archive):
-    state = json.loads((folder / "submission.json").read_text())
+def accepted(batch: ReleaseContext, profile):
+    files = batch.pending
+    state = json.loads((batch.folder / "submission.json").read_text())
     job = str(uuid.UUID(state["id"]))
-    require(state["dmg"] == digest(dmg) and state["source"] == digest(archive),
+    require(state["dmg"] == digest(files.dmg) and state["source"] == digest(files.archive),
             "等待公證的 DMG 或原始碼已變動，已停止。")
     try:
         result = notary(profile, "wait", job, "--timeout", "30m")
@@ -234,7 +266,7 @@ def accepted(folder, profile, dmg, archive):
     status = result["status"]
     require(status != "In Progress", "Apple 仍在處理。請使用 release-resume 繼續，避免重複送件。")
     log = notary(profile, "log", job)
-    (folder / "notary-log.json").write_text(json.dumps(log, indent=2) + "\n")
+    (batch.folder / "notary-log.json").write_text(json.dumps(log, indent=2) + "\n")
     require(status == "Accepted" and log["status"] == "Accepted",
             "公證未通過，請查看本機 notary-log.json。")
     require(str(uuid.UUID(log["jobId"])) == job and log["sha256"].lower() == state["dmg"],
@@ -243,48 +275,54 @@ def accepted(folder, profile, dmg, archive):
         print("Apple 公證紀錄含警告，發行前請檢查 notary-log.json。")
 
 
-def checksums(image, source):
-    return "".join(f"{digest(path)}  {path.name}\n" for path in (image, source))
-
-
-def finish(folder, prefix, identity, profile, commit):
-    dmg = folder / "pending" / (prefix + "-universal.dmg")
-    archive = folder / "pending" / (prefix + "-source.zip")
-    assets = folder / "assets"
+def finish(batch: ReleaseContext, profile):
+    pending = batch.pending
+    assets = batch.folder / "assets"
     require(not assets.exists(), "此批附件已完成，不會覆蓋。")
-    if identity:
-        accepted(folder, profile, dmg, archive)
+    if batch.identity:
+        accepted(batch, profile)
     # Keep the original upload intact if stapling, assessment or checksum validation fails.
-    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+    with tempfile.TemporaryDirectory(dir=batch.folder) as tmp:
         stage = Path(tmp) / "assets"
         stage.mkdir()
-        image = stage / dmg.name
-        source = stage / archive.name
-        shutil.copyfile(dmg, image)
-        shutil.copyfile(archive, source)
-        require(digest(image) == digest(dmg) and digest(source) == digest(archive),
+        files = batch.files_in(stage)
+        shutil.copyfile(pending.dmg, files.dmg)
+        shutil.copyfile(pending.archive, files.archive)
+        require(digest(files.dmg) == digest(pending.dmg) and digest(files.archive) == digest(pending.archive),
                 "附件複製後內容不符。")
-        if identity:
-            run("xcrun", "stapler", "staple", image)
-            run("xcrun", "stapler", "validate", image)
-            run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", image)
+        if batch.identity:
+            run("xcrun", "stapler", "staple", files.dmg)
+            run("xcrun", "stapler", "validate", files.dmg)
+            run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", files.dmg)
         # Check exactly the copies that will be distributed, including resumed runs.
-        check_image(image, source, prefix, identity, commit)
-        (stage / "SHA256SUMS.txt").write_text(checksums(image, source))
-        run("shasum", "-a", "256", "-c", "SHA256SUMS.txt", cwd=stage)
+        check_image(batch, files)
+        files.sums.write_text(files.checksums())
+        run("shasum", "-a", "256", "-c", files.sums.name, cwd=stage)
         report = {"status": "passed", "checked": ["JAiPad.app", "PreviewInput", "DMG", "source ZIP"],
-                  "certificate": "Developer ID (name, Team ID, possible region)" if identity else "ad hoc",
-                  "dmg_sha256": digest(image), "source_sha256": digest(source)}
-        (folder / "privacy-report.json").write_text(json.dumps(report, indent=2) + "\n")
+                  "certificate": "Developer ID (name, Team ID, possible region)" if batch.identity else "ad hoc",
+                  "dmg_sha256": digest(files.dmg), "source_sha256": digest(files.archive)}
+        (batch.folder / "privacy-report.json").write_text(json.dumps(report, indent=2) + "\n")
         stage.rename(assets)
-    if not identity:
+    if not batch.identity:
         # A local rehearsal has no unfinished Apple submission to resume.
-        dmg.unlink()
-        archive.unlink()
-        (folder / "pending").rmdir()
-    print("已驗證 Apple 公證票證。" if identity else "本機演練完成，臨時簽署，未送交公證。")
+        pending.dmg.unlink()
+        pending.archive.unlink()
+        pending.archive.parent.rmdir()
+    print("已驗證 Apple 公證票證。" if batch.identity else "本機演練完成，臨時簽署，未送交公證。")
     print("個資檢查通過。檢查摘要 privacy-report.json 僅保留於本機。")
     print("附件目錄", assets.relative_to(ROOT) if assets.is_relative_to(ROOT) else assets.name)
+
+
+def audit(batch: ReleaseContext):
+    assets = batch.folder / "assets"
+    require(assets.is_dir() and not assets.is_symlink(), "找不到已完成的附件目錄。")
+    files = batch.files_in(assets)
+    require(set(assets.iterdir()) == set(files)
+            and all(p.is_file() and not p.is_symlink() for p in files),
+            "附件目錄有額外檔案或缺少必要附件。")
+    require(files.sums.read_bytes() == files.checksums().encode(), "附件校驗碼不符。")
+    check_image(batch, files)
+    print("現有 DMG、App、簽章與原始碼 ZIP 個資檢查通過。")
 
 
 def release(action):
@@ -306,39 +344,27 @@ def release(action):
         metadata = json.loads((folder / "build.json").read_text())
         version, commit = metadata["version"], metadata["commit"]
         require(re.fullmatch(r"\d+\.\d+\.\d+", version), "無法辨識版本。")
-        prefix = "JAiPad-v" + version
+        if action == "audit" and name.startswith("notarized-"):
+            identity = selected_identity()
+        batch = ReleaseContext(folder=folder, version=version, commit=commit, identity=identity)
         if action == "audit":
-            if name.startswith("notarized-"):
-                identity = selected_identity()
-            assets = folder / "assets"
-            require(assets.is_dir() and not assets.is_symlink(), "找不到已完成的附件目錄。")
-            image = assets / (prefix + "-universal.dmg")
-            source = assets / (prefix + "-source.zip")
-            sums = assets / "SHA256SUMS.txt"
-            require(set(assets.iterdir()) == {image, source, sums}
-                    and all(not p.is_symlink() and p.is_file() for p in (image, source, sums)),
-                    "附件目錄有額外檔案或缺少必要附件。")
-            require(sums.read_bytes() == checksums(image, source).encode(), "附件校驗碼不符。")
-            check_image(image, source, prefix, identity, commit)
-            print("現有 DMG、App、簽章與原始碼 ZIP 個資檢查通過。")
-            return
-        finish(folder, prefix, identity, profile, commit)
-        return
+            return audit(batch)
+        return finish(batch, profile)
 
     require(action in ("local", "notarize"), "未知的發行動作。")
     commit = clean_commit()
     version, number = version_at(commit)
-    prefix = "JAiPad-v" + version
     mode = "notarized" if identity else "local"
     OUTPUT.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=f"{mode}-v{version}-{number}-", dir=OUTPUT))
     metadata = {"version": version, "build": number, "commit": commit, "mode": mode}
     (folder / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
-    print(f"{prefix} ({number}) · {commit[:12]} · {folder.name}", flush=True)
-    dmg, archive = build(folder, commit, prefix, identity)
-    if identity:
-        submit(folder, profile, dmg, archive, prefix, identity, commit)
-    finish(folder, prefix, identity, profile, commit)
+    batch = ReleaseContext(folder=folder, version=version, commit=commit, identity=identity)
+    print(f"{batch.prefix} ({number}) · {commit[:12]} · {folder.name}", flush=True)
+    build(batch)
+    if batch.identity:
+        submit(batch, profile)
+    finish(batch, profile)
 
 
 if __name__ == "__main__":

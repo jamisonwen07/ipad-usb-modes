@@ -31,6 +31,8 @@ class ReleaseTests(unittest.TestCase):
         self.job = str(uuid.uuid4())
         self.commit = "a" * 40
         self.identity = "A" * 40
+        self.batch = release.ReleaseContext(folder=self.folder, version="1.2.3",
+                                            commit=self.commit, identity=self.identity)
         self.profile = "fixture"
         self.result = {"id": self.job, "status": "Accepted"}
         self.log = {"jobId": self.job, "status": "Accepted", "sha256": release.digest(self.dmg)}
@@ -69,27 +71,57 @@ class ReleaseTests(unittest.TestCase):
     def submit(self):
         (self.folder / "build.json").write_text(json.dumps({"version": "1.2.3", "commit": self.commit}))
         with patch.object(release, "check_image"):
-            release.submit(self.folder, self.profile, self.dmg, self.archive,
-                           self.prefix, self.identity, self.commit)
+            release.submit(self.batch, self.profile)
+
+    def prepare_batch(self, batch):
+        self.assertEqual(batch.commit, self.commit)
+        self.assertEqual(batch.prefix, self.prefix)
+        (self.folder / "pending").rename(batch.folder / "pending")
+        self.folder = batch.folder
+        self.dmg = batch.pending.dmg
+        self.archive = batch.pending.archive
 
     def test_local_never_uses_keychain_or_notary(self):
         with patch.object(release, "clean_commit", return_value="a" * 40), \
              patch.object(release, "version_at", return_value=("1.2.3", "5")), \
-             patch.object(release, "build") as build:
-            def local(folder, commit, prefix, identity):
-                self.assertIsNone(identity)
-                return self.dmg, self.archive
-            build.side_effect = local
-            with patch.object(release, "finish") as finish:
-                release.release("local")
-                self.assertEqual(finish.call_args.args[2:], (None, None, self.commit))
-        with patch.object(release, "check_image") as check:
-            release.finish(self.folder, self.prefix, None, None, self.commit)
-            check.assert_called_once()
+             patch.object(release, "build", side_effect=self.prepare_batch) as build, \
+             patch.object(release, "check_image") as check:
+            release.release("local")
+        batch = build.call_args.args[0]
+        self.assertIsNone(batch.identity)
+        check.assert_called_once()
+        self.assertIs(check.call_args.args[0], batch)
         release.privacy.keychain_certificate.assert_not_called()
         self.assertEqual([c[0] for c in self.commands], ["shasum"])
         self.assertEqual((self.folder / "assets" / self.dmg.name).read_bytes(), b"image")
         self.assertFalse((self.folder / "pending").exists())
+
+    def test_batch_paths_share_names_but_keep_pending_and_final_files_separate(self):
+        batch = release.ReleaseContext(folder=self.folder, version="12.3.45",
+                                       commit=self.commit, identity=self.identity)
+        self.assertNotIn(self.identity, repr(batch))
+        self.assertEqual(batch.prefix, "JAiPad-v12.3.45")
+        self.assertEqual(batch.pending, batch.files_in(self.folder / "pending"))
+        for directory in (self.folder / "pending", self.root / "stage", self.folder / "assets"):
+            files = batch.files_in(directory)
+            self.assertEqual(files.dmg, directory / "JAiPad-v12.3.45-universal.dmg")
+            self.assertEqual(files.archive, directory / "JAiPad-v12.3.45-source.zip")
+            self.assertEqual(files.sums, directory / "SHA256SUMS.txt")
+
+    def test_completed_signed_batch_uses_its_metadata_for_offline_audit(self):
+        self.submit()
+        with patch.object(release, "check_image"):
+            release.release("resume")
+        self.commands.clear()
+        with patch.object(release, "check_image") as check:
+            release.release("audit")
+        batch, files = check.call_args.args
+        self.assertEqual(batch.commit, self.commit)
+        self.assertEqual(batch.identity, self.identity)
+        self.assertEqual(files.dmg, self.folder / "assets" / self.dmg.name)
+        self.assertEqual(files.archive, self.folder / "assets" / self.archive.name)
+        self.assertEqual(files.dmg.read_bytes(), b"stapled")
+        self.assertEqual(self.commands, [])
 
     def test_missing_credentials_and_wrong_certificate_stop_early(self):
         for key in ("DEVELOPER_ID_SHA1", "NOTARY_PROFILE"):
@@ -149,20 +181,17 @@ class ReleaseTests(unittest.TestCase):
 
     def test_formal_flow_submits_only_the_outer_disk_image(self):
         # This is a protocol test. No subprocess or real credential is used.
-        def prepare(folder, commit, prefix, identity):
-            self.assertEqual(identity, self.identity)
-            (self.folder / "pending").rename(folder / "pending")
-            self.folder = folder
-            self.dmg = folder / "pending" / self.dmg.name
-            self.archive = folder / "pending" / self.archive.name
-            return self.dmg, self.archive
-
         with patch.object(release, "clean_commit", return_value="a" * 40), \
              patch.object(release, "version_at", return_value=("1.2.3", "5")), \
-             patch.object(release, "build", side_effect=prepare), \
+             patch.object(release, "build", side_effect=self.prepare_batch) as build, \
              patch.object(release, "check_image") as check:
             release.release("notarize")
+        batch = build.call_args.args[0]
+        self.assertEqual(batch.identity, self.identity)
         self.assertEqual(check.call_count, 2)
+        self.assertTrue(all(call.args[0] is batch for call in check.call_args_list))
+        self.assertEqual(check.call_args_list[0].args[1], batch.pending)
+        self.assertNotEqual(check.call_args_list[1].args[1], batch.pending)
         release.privacy.keychain_certificate.assert_called_once_with(self.identity)
         uploads = [c for c in self.commands if "submit" in c]
         self.assertEqual(len(uploads), 1)
@@ -175,8 +204,7 @@ class ReleaseTests(unittest.TestCase):
     def test_privacy_failure_stops_before_the_first_upload(self):
         for failure in (ValueError("PII"), OSError("unreadable")):
             with patch.object(release, "check_image", side_effect=failure), self.assertRaises(type(failure)):
-                release.submit(self.folder, self.profile, self.dmg, self.archive,
-                               self.prefix, self.identity, self.commit)
+                release.submit(self.batch, self.profile)
         self.assertEqual(self.commands, [])
         self.assertFalse((self.folder / "submission.json").exists())
 
@@ -184,8 +212,7 @@ class ReleaseTests(unittest.TestCase):
         def change(*args):
             self.dmg.write_bytes(b"changed")
         with patch.object(release, "check_image", side_effect=change), self.assertRaises(ValueError):
-            release.submit(self.folder, self.profile, self.dmg, self.archive,
-                           self.prefix, self.identity, self.commit)
+            release.submit(self.batch, self.profile)
         self.assertEqual(self.commands, [])
 
     def test_certificate_rejection_prevents_build_and_upload(self):
@@ -203,11 +230,11 @@ class ReleaseTests(unittest.TestCase):
         self.folder = self.root / "local-test"
         assets = self.folder / "assets"
         (self.folder / "pending").rename(assets)
-        (assets / "SHA256SUMS.txt").write_text(release.checksums(assets / self.dmg.name, assets / self.archive.name))
+        (assets / "SHA256SUMS.txt").write_text(self.batch.files_in(assets).checksums())
         (self.folder / "build.json").write_text(json.dumps({"version": "1.2.3", "commit": self.commit}))
         with patch.dict(os.environ, {"RUN": self.folder.name}), patch.object(release, "check_image") as check:
             release.release("audit")
-            self.assertIsNone(check.call_args.args[3])
+            self.assertIsNone(check.call_args.args[0].identity)
             (assets / "extra").touch()
             with self.assertRaises(ValueError):
                 release.release("audit")
