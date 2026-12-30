@@ -14,6 +14,8 @@ import tempfile
 import uuid
 import zipfile
 
+import release_privacy as privacy
+
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "build/releases"
 BUNDLE = "io.github.jamisonwen07.ipad-usb-modes"
@@ -65,25 +67,34 @@ def version_at(commit):
 
 
 def check_source(archive, prefix, commit):
+    terms = privacy.private_terms()
     with zipfile.ZipFile(archive) as z:
         require(z.comment == commit.encode(), "來源 ZIP 的提交不符。")
+        seen = set()
         for entry in z.infolist():
             path = PurePosixPath(entry.filename)
             require(path.parts and path.parts[0] == prefix and ".." not in path.parts
+                    and path not in seen and "\\" not in entry.filename
                     and not stat.S_ISLNK(entry.external_attr >> 16), "來源 ZIP 包含不安全路徑。")
-            for part in path.parts[1:]:
-                name = part.lower()
-                require(name not in {".git", "build", "upstream", ".signing-identity", ".ds_store",
-                                     "authkey", "target", "id_rsa", "id_ed25519"}
-                        and not name.startswith(".env")
-                        and not name.endswith((".p8", ".p12", ".pfx", ".pem", ".key", ".mobileprovision")),
-                        "來源 ZIP 含本機、建置或憑證檔案，已停止。")
-        require(z.testzip() is None, "原始碼 ZIP 驗證失敗。")
+            seen.add(path)
+            privacy.check_name(path, "原始碼 ZIP", terms)
+            privacy.scan(entry.comment + entry.extra, "ZIP 中繼資料", terms=terms)
+            # Reading each member to EOF also verifies its CRC.
+            data = z.read(entry)
+            # Previous offline tests used this fixed, synthetic notary reply.
+            if path.parts[1:] == ("Tests", "ReleaseTests.py"):
+                data = data.replace(b'self.job = "11111111-2222-' + b'3333-4444-555555555555"', b"")
+            privacy.scan(data, "原始碼 ZIP", terms=terms)
+
+
+def selected_identity():
+    identity = os.environ.get("DEVELOPER_ID_SHA1", "").strip().upper()
+    require(re.fullmatch("[0-9A-F]{40}", identity), "請指定 Developer ID Application 的 DEVELOPER_ID_SHA1。")
+    return identity
 
 
 def developer_identity():
-    identity = os.environ.get("DEVELOPER_ID_SHA1", "").strip().upper()
-    require(re.fullmatch("[0-9A-F]{40}", identity), "請指定 Developer ID Application 的 DEVELOPER_ID_SHA1。")
+    identity = selected_identity()
     identities = output("/usr/bin/security", "find-identity", "-v", "-p", "codesigning")
     require(re.search(r'^\s*\d+\) ' + identity + r'\s+"Developer ID Application: ', identities, re.M),
             "找不到相符的有效 Developer ID Application 簽署身分。")
@@ -107,26 +118,36 @@ def verify_signature(target, identity, identifier, disk=False):
         details = result.stderr.decode().splitlines()
         if identity:
             require(any(line.startswith("Timestamp=") for line in details), "缺少安全時間戳記。")
+            privacy.embedded_certificate(target, arch, identity)
         else:
             require("Signature=adhoc" in details, "演練版含非臨時簽章。")
 
 
 def verify_app(app, identity):
+    privacy.app_bundle(app)
     run("codesign", "--verify", "--deep", "--strict", "--all-architectures", app)
     run(ROOT / "Scripts/verify-runtime.sh", app)
     verify_signature(app, identity, BUNDLE)
     verify_signature(app / "Contents/MacOS/PreviewInput", identity, BUNDLE + ".preview-input")
 
 
-def check_image(dmg, archive, prefix, identity):
+def check_image(dmg, archive, prefix, identity, commit):
+    require(all(p.is_file() and not p.is_symlink() for p in (dmg, archive)), "發行附件類型錯誤。")
+    check_source(archive, prefix, commit)
+    privacy.scan(dmg.read_bytes(), "DMG", terms=privacy.private_terms(), disk=True)
     if identity:
         verify_signature(dmg, identity, BUNDLE + ".dmg", disk=True)
+    else:
+        info = subprocess.run(["codesign", "-dvv", dmg], capture_output=True,
+                              env=dict(os.environ, LC_ALL="C"))
+        require(info.returncode == 1 and b"code object is not signed at all" in info.stderr,
+                "演練版 DMG 應為未簽署。")
     run("hdiutil", "verify", "-quiet", dmg)
     mount = Path(tempfile.mkdtemp(prefix="JAiPad-check-"))
     try:
         run("hdiutil", "attach", "-quiet", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount, dmg)
         try:
-            require(os.readlink(mount / "Applications") == "/Applications", "Applications 捷徑錯誤。")
+            privacy.volume(mount, archive.name, EXTRAS)
             require(digest(mount / archive.name) == digest(archive), "DMG 中的原始碼與附件不一致。")
             with zipfile.ZipFile(archive) as z:
                 for name, relative in EXTRAS.items():
@@ -174,7 +195,6 @@ def build(run_dir, commit, prefix, identity):
             "-volname", prefix.replace("-", " "), "-srcfolder", contents, dmg)
     if identity:
         sign_image(dmg, identity)
-    check_image(dmg, archive, prefix, identity)
     return dmg, archive
 
 
@@ -188,8 +208,12 @@ def notary(profile, command, arg, *options):
     return json.loads(value)
 
 
-def submit(folder, profile, dmg, archive):
+def submit(folder, profile, dmg, archive, prefix, identity, commit):
     state = {"dmg": digest(dmg), "source": digest(archive)}
+    check_image(dmg, archive, prefix, identity, commit)
+    require(state["dmg"] == digest(dmg) and state["source"] == digest(archive),
+            "檢查後附件已變動，停止送件。")
+    print("送件前個資檢查通過。正式簽章會公開憑證名稱與 Team ID。", flush=True)
     response = notary(profile, "submit", dmg, "--no-wait")
     state["id"] = str(uuid.UUID(response["id"]))
     (folder / "submission.json").write_text(json.dumps(state, indent=2) + "\n")
@@ -219,7 +243,11 @@ def accepted(folder, profile, dmg, archive):
         print("Apple 公證紀錄含警告，發行前請檢查 notary-log.json。")
 
 
-def finish(folder, prefix, identity, profile):
+def checksums(image, source):
+    return "".join(f"{digest(path)}  {path.name}\n" for path in (image, source))
+
+
+def finish(folder, prefix, identity, profile, commit):
     dmg = folder / "pending" / (prefix + "-universal.dmg")
     archive = folder / "pending" / (prefix + "-source.zip")
     assets = folder / "assets"
@@ -240,10 +268,14 @@ def finish(folder, prefix, identity, profile):
             run("xcrun", "stapler", "staple", image)
             run("xcrun", "stapler", "validate", image)
             run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", image)
-            check_image(image, source, prefix, identity)
-        sums = "".join(f"{digest(path)}  {path.name}\n" for path in (image, source))
-        (stage / "SHA256SUMS.txt").write_text(sums)
+        # Check exactly the copies that will be distributed, including resumed runs.
+        check_image(image, source, prefix, identity, commit)
+        (stage / "SHA256SUMS.txt").write_text(checksums(image, source))
         run("shasum", "-a", "256", "-c", "SHA256SUMS.txt", cwd=stage)
+        report = {"status": "passed", "checked": ["JAiPad.app", "PreviewInput", "DMG", "source ZIP"],
+                  "certificate": "Developer ID (name, Team ID, possible region)" if identity else "ad hoc",
+                  "dmg_sha256": digest(image), "source_sha256": digest(source)}
+        (folder / "privacy-report.json").write_text(json.dumps(report, indent=2) + "\n")
         stage.rename(assets)
     if not identity:
         # A local rehearsal has no unfinished Apple submission to resume.
@@ -251,25 +283,49 @@ def finish(folder, prefix, identity, profile):
         archive.unlink()
         (folder / "pending").rmdir()
     print("已驗證 Apple 公證票證。" if identity else "本機演練完成，臨時簽署，未送交公證。")
-    print("附件目錄", assets)
+    print("個資檢查通過。檢查摘要 privacy-report.json 僅保留於本機。")
+    print("附件目錄", assets.relative_to(ROOT) if assets.is_relative_to(ROOT) else assets.name)
 
 
 def release(action):
     profile = identity = None
-    if action != "local":
+    if action == "certificate":
+        privacy.keychain_certificate(selected_identity())
+        return
+    if action in ("notarize", "resume"):
         profile = os.environ.get("NOTARY_PROFILE", "").strip()
         require(profile, "請設定 NOTARY_PROFILE，指定已存在的鑰匙圈設定檔。")
         identity = developer_identity()
-    if action == "resume":
+        privacy.keychain_certificate(identity)
+    if action in ("resume", "audit"):
         name = os.environ.get("RUN", "")
-        require(re.fullmatch(r"notarized-[a-zA-Z0-9._-]+", name), "請以 RUN 指定送件目錄名稱。")
+        require(re.fullmatch(r"(?:notarized|local)-[a-zA-Z0-9._-]+", name)
+                and (action == "audit" or name.startswith("notarized-")), "請以 RUN 指定發行目錄名稱。")
         folder = OUTPUT / name
         require(not folder.is_symlink() and folder.is_dir(), "找不到送件目錄。")
-        version = json.loads((folder / "build.json").read_text())["version"]
+        metadata = json.loads((folder / "build.json").read_text())
+        version, commit = metadata["version"], metadata["commit"]
         require(re.fullmatch(r"\d+\.\d+\.\d+", version), "無法辨識版本。")
-        finish(folder, "JAiPad-v" + version, identity, profile)
+        prefix = "JAiPad-v" + version
+        if action == "audit":
+            if name.startswith("notarized-"):
+                identity = selected_identity()
+            assets = folder / "assets"
+            require(assets.is_dir() and not assets.is_symlink(), "找不到已完成的附件目錄。")
+            image = assets / (prefix + "-universal.dmg")
+            source = assets / (prefix + "-source.zip")
+            sums = assets / "SHA256SUMS.txt"
+            require(set(assets.iterdir()) == {image, source, sums}
+                    and all(not p.is_symlink() and p.is_file() for p in (image, source, sums)),
+                    "附件目錄有額外檔案或缺少必要附件。")
+            require(sums.read_bytes() == checksums(image, source).encode(), "附件校驗碼不符。")
+            check_image(image, source, prefix, identity, commit)
+            print("現有 DMG、App、簽章與原始碼 ZIP 個資檢查通過。")
+            return
+        finish(folder, prefix, identity, profile, commit)
         return
 
+    require(action in ("local", "notarize"), "未知的發行動作。")
     commit = clean_commit()
     version, number = version_at(commit)
     prefix = "JAiPad-v" + version
@@ -278,19 +334,21 @@ def release(action):
     folder = Path(tempfile.mkdtemp(prefix=f"{mode}-v{version}-{number}-", dir=OUTPUT))
     metadata = {"version": version, "build": number, "commit": commit, "mode": mode}
     (folder / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
-    print(f"{prefix} ({number}) · {commit[:12]} · {folder}", flush=True)
+    print(f"{prefix} ({number}) · {commit[:12]} · {folder.name}", flush=True)
     dmg, archive = build(folder, commit, prefix, identity)
     if identity:
-        submit(folder, profile, dmg, archive)
-    finish(folder, prefix, identity, profile)
+        submit(folder, profile, dmg, archive, prefix, identity, commit)
+    finish(folder, prefix, identity, profile, commit)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["local", "notarize", "resume"])
+    parser.add_argument("action", choices=["local", "notarize", "resume", "certificate", "audit"])
     try:
         release(parser.parse_args().action)
     except subprocess.CalledProcessError as exc:
         sys.exit(f"發行停止，{Path(exc.cmd[0]).name} 結束碼 {exc.returncode}。")
-    except (ValueError, OSError, KeyError, zipfile.BadZipFile) as exc:
+    except (OSError, KeyError, zipfile.BadZipFile, UnicodeError, json.JSONDecodeError):
+        sys.exit("發行停止，無法讀取或驗證發行資料。")
+    except ValueError as exc:
         sys.exit(f"發行停止，{exc}")

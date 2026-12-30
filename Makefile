@@ -109,7 +109,7 @@ check-image-source: preview-input
 	build/preview-input/check-source
 
 # Only release-notarized submits a new DMG. Credentials stay in Keychain.
-.PHONY: release release-dry-run release-notarized release-resume test-release
+.PHONY: release release-dry-run release-notarized release-resume test-release check-release-certificate check-release-privacy
 release: release-dry-run
 release-dry-run:
 	@python3 -B Scripts/release.py local
@@ -120,5 +120,12 @@ release-notarized:
 release-resume:
 	@python3 -B Scripts/release.py resume
 
+check-release-certificate:
+	@python3 -B Scripts/release.py certificate
+
+check-release-privacy:
+	@python3 -B Scripts/release.py audit
+
 test-release:
 	@python3 -B Tests/ReleaseTests.py
+	@python3 -B Tests/ReleasePrivacyTests.py

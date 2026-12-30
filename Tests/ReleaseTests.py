@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 from unittest.mock import patch
 import zipfile
 
@@ -27,7 +28,8 @@ class ReleaseTests(unittest.TestCase):
         self.archive = pending / (self.prefix + "-source.zip")
         self.dmg.write_bytes(b"image")
         self.archive.write_bytes(b"source")
-        self.job = "11111111-2222-3333-4444-555555555555"
+        self.job = str(uuid.uuid4())
+        self.commit = "a" * 40
         self.identity = "A" * 40
         self.profile = "fixture"
         self.result = {"id": self.job, "status": "Accepted"}
@@ -57,14 +59,18 @@ class ReleaseTests(unittest.TestCase):
 
         for item in (patch.object(release, "OUTPUT", self.root),
                      patch.object(release, "run", side_effect=fake),
+                     patch.object(release.privacy, "keychain_certificate"),
+                     patch.dict(os.environ, {"PRIVACY_TERMS_FILE": ""}),
                      patch.dict(os.environ, {"RUN": self.folder.name, "NOTARY_PROFILE": self.profile,
                                              "DEVELOPER_ID_SHA1": self.identity})):
             item.start()
             self.addCleanup(item.stop)
 
     def submit(self):
-        (self.folder / "build.json").write_text(json.dumps({"version": "1.2.3"}))
-        release.submit(self.folder, self.profile, self.dmg, self.archive)
+        (self.folder / "build.json").write_text(json.dumps({"version": "1.2.3", "commit": self.commit}))
+        with patch.object(release, "check_image"):
+            release.submit(self.folder, self.profile, self.dmg, self.archive,
+                           self.prefix, self.identity, self.commit)
 
     def test_local_never_uses_keychain_or_notary(self):
         with patch.object(release, "clean_commit", return_value="a" * 40), \
@@ -76,8 +82,11 @@ class ReleaseTests(unittest.TestCase):
             build.side_effect = local
             with patch.object(release, "finish") as finish:
                 release.release("local")
-                self.assertEqual(finish.call_args.args[2:], (None, None))
-        release.finish(self.folder, self.prefix, None, None)
+                self.assertEqual(finish.call_args.args[2:], (None, None, self.commit))
+        with patch.object(release, "check_image") as check:
+            release.finish(self.folder, self.prefix, None, None, self.commit)
+            check.assert_called_once()
+        release.privacy.keychain_certificate.assert_not_called()
         self.assertEqual([c[0] for c in self.commands], ["shasum"])
         self.assertEqual((self.folder / "assets" / self.dmg.name).read_bytes(), b"image")
         self.assertFalse((self.folder / "pending").exists())
@@ -151,12 +160,70 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(release, "clean_commit", return_value="a" * 40), \
              patch.object(release, "version_at", return_value=("1.2.3", "5")), \
              patch.object(release, "build", side_effect=prepare), \
-             patch.object(release, "check_image"):
+             patch.object(release, "check_image") as check:
             release.release("notarize")
+        self.assertEqual(check.call_count, 2)
+        release.privacy.keychain_certificate.assert_called_once_with(self.identity)
         uploads = [c for c in self.commands if "submit" in c]
         self.assertEqual(len(uploads), 1)
         self.assertEqual(uploads[0][3], self.dmg)
         self.assertTrue((self.folder / "assets/SHA256SUMS.txt").exists())
+        report = (self.folder / "privacy-report.json").read_text()
+        for value in (self.identity, self.profile, self.job, str(self.root)):
+            self.assertNotIn(value, report)
+
+    def test_privacy_failure_stops_before_the_first_upload(self):
+        for failure in (ValueError("PII"), OSError("unreadable")):
+            with patch.object(release, "check_image", side_effect=failure), self.assertRaises(type(failure)):
+                release.submit(self.folder, self.profile, self.dmg, self.archive,
+                               self.prefix, self.identity, self.commit)
+        self.assertEqual(self.commands, [])
+        self.assertFalse((self.folder / "submission.json").exists())
+
+    def test_change_during_scan_prevents_upload(self):
+        def change(*args):
+            self.dmg.write_bytes(b"changed")
+        with patch.object(release, "check_image", side_effect=change), self.assertRaises(ValueError):
+            release.submit(self.folder, self.profile, self.dmg, self.archive,
+                           self.prefix, self.identity, self.commit)
+        self.assertEqual(self.commands, [])
+
+    def test_certificate_rejection_prevents_build_and_upload(self):
+        release.privacy.keychain_certificate.side_effect = ValueError("unexpected fields")
+        with patch.object(release, "build") as build, self.assertRaises(ValueError):
+            release.release("notarize")
+        build.assert_not_called()
+        self.assertFalse(any("notarytool" in c for c in self.commands))
+
+    def test_standalone_checks_never_submit(self):
+        release.release("certificate")
+        release.privacy.keychain_certificate.assert_called_once_with(self.identity)
+        self.commands.clear()
+        self.folder.rename(self.root / "local-test")
+        self.folder = self.root / "local-test"
+        assets = self.folder / "assets"
+        (self.folder / "pending").rename(assets)
+        (assets / "SHA256SUMS.txt").write_text(release.checksums(assets / self.dmg.name, assets / self.archive.name))
+        (self.folder / "build.json").write_text(json.dumps({"version": "1.2.3", "commit": self.commit}))
+        with patch.dict(os.environ, {"RUN": self.folder.name}), patch.object(release, "check_image") as check:
+            release.release("audit")
+            self.assertIsNone(check.call_args.args[3])
+            (assets / "extra").touch()
+            with self.assertRaises(ValueError):
+                release.release("audit")
+            (assets / "extra").unlink()
+            (assets / "SHA256SUMS.txt").write_text("changed")
+            with self.assertRaises(ValueError):
+                release.release("audit")
+        self.assertEqual(self.commands, [])
+
+    def test_post_staple_privacy_failure_never_exposes_assets(self):
+        self.submit()
+        with patch.object(release, "check_image", side_effect=ValueError("PII")), self.assertRaises(ValueError):
+            release.release("resume")
+        self.assertFalse((self.folder / "assets").exists())
+        self.assertFalse((self.folder / "privacy-report.json").exists())
+        self.assertEqual(self.dmg.read_bytes(), b"image")
 
     def test_tamper_prevents_wait_and_staple(self):
         self.submit()
